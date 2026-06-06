@@ -1,0 +1,2430 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Master</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{--bg:#0d1117;--s1:#161b25;--s2:#1e2535;--s3:#252d42;--border:#2a3350;--accent:#5b8dee;--green:#3ecf8e;--orange:#f59e0b;--red:#f06565;--purple:#a78bfa;--text:#dde4f5;--muted:#6b7a9e;--dim:#3e4a6a;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+input,select,textarea,button{font-family:inherit;font-size:14px;}
+input[type=text],input[type=number],.rule-input{ime-mode:active;}
+
+.stepper{display:flex;align-items:center;padding:13px 22px;background:var(--s1);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.step{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:color .15s;}
+.step.active{color:var(--accent);}
+.step.done{color:var(--green);}
+.step-num{width:22px;height:22px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;transition:all .15s;}
+.step.done .step-num{background:var(--green);border-color:var(--green);color:#000;}
+.step.active .step-num{background:var(--accent);border-color:var(--accent);color:#fff;}
+.step-line{flex:1;height:1px;background:var(--border);margin:0 7px;min-width:12px;}
+
+.panel{display:none;padding:24px;max-width:960px;margin:0 auto;}
+.panel.active{display:block;}
+.panel.wide{max-width:100%;padding:0;}
+.panel-title{font-size:19px;font-weight:700;margin-bottom:4px;}
+.panel-sub{color:var(--muted);font-size:13px;margin-bottom:20px;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:11px;padding:18px;margin-bottom:14px;}
+.card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;margin-bottom:12px;}
+
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:44px;text-align:center;cursor:pointer;transition:all .2s;background:var(--s1);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(91,141,238,.05);}
+.upload-zone .ico{font-size:44px;margin-bottom:10px;}
+
+.col-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;}
+.col-card{border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;transition:all .15s;background:var(--s2);}
+.col-card:hover{border-color:var(--dim);}
+.col-card.sel{border-color:var(--accent);background:rgba(91,141,238,.08);}
+.col-card.lbl{border-color:var(--purple);background:rgba(167,139,250,.08);}
+.col-name{font-size:13px;font-weight:600;margin-bottom:3px;}
+.col-sample{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.badges{display:flex;gap:3px;margin-top:5px;flex-wrap:wrap;}
+.badge{font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700;}
+.b-lbl{background:rgba(167,139,250,.2);color:var(--purple);}
+.b-show{background:rgba(91,141,238,.2);color:var(--accent);}
+
+.rule-row{padding:10px 12px;background:var(--s2);border-radius:10px;margin-bottom:6px;border:1px solid var(--border);}
+.rule-top{display:flex;align-items:center;gap:7px;margin-bottom:8px;}
+.rule-val-pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px;}
+.val-pill{padding:4px 11px;border-radius:20px;border:1.5px solid var(--border);background:var(--s3);color:var(--muted);font-size:12px;cursor:pointer;transition:all .15s;font-weight:500;}
+.val-pill:hover{border-color:var(--dim);color:var(--text);}
+.val-pill.active{font-weight:700;}
+.rule-bottom{display:flex;align-items:center;gap:8px;}
+.rule-alias{background:var(--s3);border:1px solid var(--border);border-radius:6px;padding:5px 9px;color:var(--text);outline:none;transition:border-color .15s;width:110px;}
+.rule-alias:focus{border-color:var(--accent);}
+.rule-input{flex:1;background:var(--s3);border:1px solid var(--border);border-radius:6px;padding:6px 9px;color:var(--text);outline:none;transition:border-color .15s;}
+.rule-input:focus{border-color:var(--accent);}
+.color-pick{width:34px;height:30px;border-radius:6px;border:1px solid var(--border);cursor:pointer;padding:1px 2px;background:var(--s3);}
+.rule-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:0 4px;}
+.rule-del:hover{color:var(--red);}
+.room-idx{font-size:10px;color:var(--muted);background:var(--s3);border-radius:4px;padding:1px 5px;font-family:'JetBrains Mono',monospace;margin-right:2px;}
+.cap-btn{width:28px;height:28px;border-radius:6px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;font-weight:700;}
+.cap-btn.on{border-color:var(--accent);background:rgba(91,141,238,.12);color:var(--accent);}
+.cap-custom{width:48px;background:var(--s3);border:1.5px solid var(--border);border-radius:6px;padding:3px 6px;color:var(--text);outline:none;text-align:center;}
+.cap-custom:focus{border-color:var(--accent);}
+
+.btn{padding:8px 18px;border-radius:8px;border:none;font-weight:600;cursor:pointer;transition:all .15s;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:#4a7de0;}
+.btn-ghost{background:var(--s2);color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{color:var(--text);border-color:var(--dim);}
+.btn-green{background:var(--green);color:#000;}
+.btn-green:hover{background:#30b87a;}
+.btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;align-items:center;}
+.add-btn{background:none;border:1.5px dashed var(--border);border-radius:7px;padding:6px;color:var(--muted);cursor:pointer;width:100%;margin-top:4px;transition:all .15s;}
+.add-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+select{background:var(--s2);border:1px solid var(--border);border-radius:7px;padding:6px 10px;color:var(--text);outline:none;cursor:pointer;}
+select:focus{border-color:var(--accent);}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.label-sm{color:var(--muted);font-size:12px;min-width:130px;flex-shrink:0;}
+.notice{background:rgba(91,141,238,.07);border:1px solid rgba(91,141,238,.2);border-radius:8px;padding:10px 14px;font-size:13px;color:#8aaff0;margin-bottom:14px;}
+.fmt-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-size:12px;cursor:pointer;font-weight:600;transition:all .15s;}
+.fmt-chip.on{border-color:var(--accent);background:rgba(91,141,238,.12);color:var(--accent);}
+
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{background:var(--s3);padding:9px 12px;text-align:left;font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);}
+tbody tr:hover{background:rgba(255,255,255,.025);}
+tbody td{padding:8px 12px;border-bottom:1px solid rgba(42,51,80,.4);}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;}
+.dot8{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+/* ROOM LAYOUT */
+.room-layout{display:grid;grid-template-columns:280px 1fr;height:calc(100vh - 57px);overflow:hidden;}
+.rm-sidebar{background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.rm-sidebar-hdr{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.un-ct{background:var(--accent);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700;}
+.rm-search{padding:8px 10px;border-bottom:1px solid var(--border);}
+.rm-search input{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);outline:none;}
+.rm-search input:focus{border-color:var(--accent);}
+.rm-search input::placeholder{color:var(--muted);}
+.person-list{overflow-y:auto;flex:1;padding:8px;}
+.person-chip{display:flex;align-items:center;gap:8px;padding:7px 9px;margin-bottom:4px;border-radius:8px;cursor:grab;transition:all .15s;user-select:none;border:1.5px solid transparent;}
+.person-chip:hover{transform:translateX(2px);}
+.person-chip.dragging{opacity:.3;}
+.chip-label{font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chip-sub{font-size:10px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rm-grid-wrap{overflow-y:auto;padding:16px;}
+.rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;}
+.section-lbl{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-bottom:9px;}
+.room-card{border-radius:10px;border:1.5px solid var(--border);padding:11px 12px;background:var(--s1);transition:border-color .15s,box-shadow .15s;min-height:80px;}
+.room-card.drag-over{border-color:var(--accent)!important;box-shadow:0 0 0 2px rgba(91,141,238,.2);}
+.rm-hdr{display:flex;align-items:center;gap:6px;margin-bottom:9px;}
+.rm-num{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;}
+.rm-type{font-size:10px;padding:1px 6px;border-radius:4px;font-weight:700;}
+.rm-single .rm-type{background:rgba(91,141,238,.18);color:var(--accent);}
+.rm-pair .rm-type{background:rgba(62,207,142,.15);color:var(--green);}
+.slot{border:1.5px dashed var(--border);border-radius:6px;padding:5px 8px;font-size:12px;color:var(--muted);min-height:30px;display:flex;align-items:center;transition:all .15s;}
+.slot+.slot{margin-top:4px;}
+.slot.occ{border-style:solid;border-color:transparent;background:rgba(255,255,255,.04);}
+.slot .rm-btn{margin-left:auto;width:17px;height:17px;background:var(--red);border:none;border-radius:4px;color:#fff;font-size:11px;cursor:pointer;display:none;align-items:center;justify-content:center;flex-shrink:0;line-height:1;}
+.slot.occ:hover .rm-btn{display:flex;}
+.rm-bottom{background:var(--s1);border-top:1px solid var(--border);padding:9px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.stat-pill{display:flex;align-items:center;gap:5px;font-size:12px;background:var(--s2);border:1px solid var(--border);padding:3px 9px;border-radius:14px;}
+
+.exp-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;}
+.exp-overlay.show{display:flex;}
+.exp-box{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:22px;max-width:440px;width:90%;}
+.exp-box h3{margin-bottom:14px;font-size:16px;}
+.exp-opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1.5px solid var(--border);margin-bottom:8px;cursor:pointer;background:var(--s2);transition:all .15s;}
+.exp-opt:hover{border-color:var(--accent);}
+.exp-opt .ico{font-size:20px;}
+.exp-opt .desc{font-size:11px;color:var(--muted);margin-top:2px;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ── Step 2 redesign ── */
+.sec-hdr{display:flex;align-items:flex-start;gap:10px;}
+.sec-icon-wrap{width:30px;height:30px;border-radius:8px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:1px;}
+.sec-title{font-size:14px;font-weight:700;color:var(--text);}
+.sec-sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4;}
+
+.col-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;}
+.col-card{border:1.5px solid var(--border);border-radius:9px;padding:10px 11px;cursor:pointer;transition:all .15s;background:var(--s2);position:relative;}
+.col-card:hover{border-color:var(--dim);transform:translateY(-1px);}
+.col-card.sel{border-color:var(--accent);background:rgba(91,141,238,.07);}
+.col-card.lbl{border-color:var(--purple);background:rgba(167,139,250,.07);cursor:default;}
+.col-card .col-check{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;transition:all .15s;}
+.col-card.sel .col-check{background:var(--accent);border-color:var(--accent);color:#fff;}
+.col-card.lbl .col-check{background:var(--purple);border-color:var(--purple);color:#fff;}
+.col-name{font-size:12px;font-weight:700;margin-bottom:3px;padding-right:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.col-sample{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.col-type-tag{display:inline-block;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700;margin-top:5px;}
+
+/* Format panel */
+.fmt-panel{min-height:300px;}
+.fmt-drop-zone{min-height:50px;display:flex;flex-direction:column;gap:5px;}
+.fmt-item{display:flex;align-items:center;gap:8px;padding:9px 11px;background:var(--s2);border:1.5px solid var(--border);border-radius:9px;cursor:grab;transition:all .15s;user-select:none;}
+.fmt-item:hover{border-color:var(--dim);}
+.fmt-item.dragging-fmt{opacity:.35;cursor:grabbing;}
+.fmt-item.drag-over-fmt{border-color:var(--accent);border-style:dashed;background:rgba(91,141,238,.05);}
+.fmt-item .drag-handle{color:var(--dim);font-size:14px;cursor:grab;flex-shrink:0;line-height:1;}
+.fmt-item .fmt-name{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fmt-item .fmt-remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:0 2px;transition:color .1s;flex-shrink:0;}
+.fmt-item .fmt-remove:hover{color:var(--red);}
+.fmt-item .fmt-idx{width:18px;height:18px;border-radius:5px;background:var(--s3);font-size:10px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.fmt-pool-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;border:1.5px solid var(--border);background:var(--s3);color:var(--muted);font-size:11px;cursor:pointer;font-weight:600;transition:all .15s;}
+.fmt-pool-chip:hover{border-color:var(--accent);color:var(--accent);}
+.fmt-pool-chip.in-fmt{opacity:.35;pointer-events:none;}
+.fmt-preview-chip{background:var(--s3);border-radius:10px;padding:12px 14px;border:1px solid var(--border);}
+.avatar-mock{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0;}
+.fmt-empty-hint{text-align:center;padding:20px;color:var(--muted);font-size:12px;border:1.5px dashed var(--border);border-radius:8px;}
+
+/* Export dialog */
+.exp-tab{padding:7px 16px;border-radius:8px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.exp-tab.active{border-color:var(--accent);background:rgba(91,141,238,.12);color:var(--accent);}
+.exp-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:9px;border:1.5px solid var(--border);cursor:pointer;background:var(--s2);transition:all .15s;}
+.exp-opt:hover,.exp-opt.active-opt{border-color:var(--accent);background:rgba(91,141,238,.08);}
+.exp-opt .ico{font-size:18px;flex-shrink:0;margin-top:1px;}
+.exp-opt .desc{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4;}
+.exp-check{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer;}
+.exp-check input{accent-color:var(--accent);}
+
+/* ── Export modal ── */
+.exp-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;align-items:center;justify-content:center;padding:16px;}
+.exp-overlay.show{display:flex;}
+.exp-box{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:22px;width:100%;max-width:640px;max-height:95vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.5);}
+
+/* Format tabs */
+.fmt-tab{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.fmt-tab.active{border-color:var(--accent);background:rgba(91,141,238,.12);color:var(--accent);}
+
+/* Layout card grid */
+.layout-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;}
+.layout-card{border:2px solid var(--border);border-radius:10px;padding:10px 8px 8px;cursor:pointer;transition:all .15s;background:var(--s2);text-align:center;}
+.layout-card:hover{border-color:var(--dim);transform:translateY(-1px);}
+.layout-card.active-layout{border-color:var(--accent);background:rgba(91,141,238,.08);}
+.layout-thumb{background:var(--s3);border-radius:6px;padding:7px 6px;margin-bottom:7px;display:flex;flex-direction:column;gap:3px;min-height:64px;justify-content:center;}
+.lt-row{display:flex;gap:2px;align-items:center;}
+.lt-cell{height:7px;border-radius:2px;flex-shrink:0;}
+.lt-cell.wide{flex:3;}
+.lt-cell.thin{flex:0 0 14px;}
+.lt-cell.sm{flex:1;}
+.lt-cell.full{flex:1;}
+.lt-cell.gray{background:var(--border);}
+.lt-cell.blue{background:#5b8dee55;}
+.lt-cell.blue2{background:#5b8dee33;}
+.lt-cell.pink{background:#f472b655;}
+.lt-cell.green{background:#3ecf8e55;}
+.lt-cell.orange{background:#f59e0b55;}
+.lt-cell.accent{background:#5b8dee88;}
+.lt-cell.accent2{background:#a78bfa88;}
+.lt-cell.blue-h{background:#5b8dee99;height:9px;}
+.lt-cell.pink-h{background:#f472b699;height:9px;}
+.layout-label{font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px;}
+.layout-sub{font-size:10px;color:var(--muted);line-height:1.4;}
+
+/* exp-check */
+.exp-check{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer;}
+.exp-check input{accent-color:var(--accent);}
+
+/* Preview table inside white box */
+#exp-preview-wrap table{width:100%;border-collapse:collapse;font-size:12px;font-family:'Sarabun',sans-serif;}
+#exp-preview-wrap th{background:#e8ecf4;color:#2a3350;padding:6px 10px;text-align:left;font-size:11px;font-weight:700;border:1px solid #ccd0e0;}
+#exp-preview-wrap td{padding:6px 10px;border:1px solid #dde2ef;color:#111;}
+#exp-preview-wrap .section-hdr td{font-weight:700;font-size:12px;}
+#exp-preview-wrap .preview-title{text-align:center;font-weight:700;font-size:14px;padding:10px;border-bottom:2px solid #5b8dee;background:#f5f7ff;color:#2a3350;}
+
+.save-btn{padding:5px 12px;border-radius:7px;border:1px solid var(--border);background:var(--s2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap;}
+.save-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* Image modal */
+.img-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;align-items:center;justify-content:center;padding:16px;}
+.img-modal-overlay.show{display:flex;}
+.img-modal-box{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:95vw;max-height:95vh;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.6);}
+.img-modal-hdr{display:flex;align-items:center;justify-content:space-between;}
+.img-modal-body{overflow:auto;border-radius:8px;background:#fff;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.ap-mode-btn{padding:6px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s;}
+.ap-mode-btn:hover{border-color:var(--dim);color:var(--text);}
+.ap-mode-btn.active{border-color:var(--accent);background:rgba(91,141,238,.12);color:var(--accent);}
+.ap-val-chip{padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-size:12px;cursor:pointer;font-weight:600;transition:all .15s;}
+.ap-val-chip.on{font-weight:700;}
+
+.ap-mode-btn{padding:6px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s;}
+.ap-mode-btn:hover{border-color:var(--dim);color:var(--text);}
+.ap-mode-btn.active{border-color:var(--accent);background:rgba(91,141,238,.12);color:var(--accent);}
+.ap-val-chip{padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-size:12px;cursor:pointer;font-weight:600;transition:all .15s;}
+.ap-val-chip.on{font-weight:700;}
+
+.preview-bar{
+  display:flex;align-items:center;gap:10px;padding:10px 20px;
+  background:var(--s1);border-bottom:1px solid var(--border);
+  position:sticky;top:57px;z-index:90;flex-wrap:wrap;
+}
+
+.src-tab{padding:7px 16px;border-radius:8px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.src-tab.active{border-color:var(--accent);background:rgba(91,141,238,.12);color:var(--accent);}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+
+.src-tab{padding:7px 16px;border-radius:8px;border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.src-tab.active{border-color:var(--accent);background:rgba(91,141,238,.12);color:var(--accent);}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+</style>
+</head>
+<body>
+
+<div class="stepper">
+  <div class="step active" id="st1" onclick="tryGoStep(1)"><div class="step-num">1</div><span>อัปโหลด</span></div>
+  <div class="step-line"></div>
+  <div class="step" id="st2" onclick="tryGoStep(2)"><div class="step-num">2</div><span>ฟิลด์บัตร</span></div>
+  <div class="step-line"></div>
+  <div class="step" id="st3" onclick="tryGoStep(3)"><div class="step-num">3</div><span>ระบายสี</span></div>
+  <div class="step-line"></div>
+  <div class="step" id="st4" onclick="tryGoStep(4)"><div class="step-num">4</div><span>จัดห้อง</span></div>
+  <div class="step-line"></div>
+  <div class="step" id="st5" onclick="tryGoStep(5)"><div class="step-num">5</div><span>Export</span></div>
+  <div style="margin-left:auto;display:flex;gap:6px;align-items:center;">
+    <div style="display:flex;gap:4px;align-items:center;position:relative;">
+      <button class="save-btn" onclick="saveSession()" title="บันทึกงาน — ดาวน์โหลดไฟล์ .json + เซฟใน browser">💾 บันทึกงาน</button>
+      <button class="save-btn" onclick="loadSession()" title="โหลดไฟล์ .json ที่บันทึกไว้">📂 โหลดไฟล์</button>
+      <button class="save-btn" onclick="loadFromBrowser()" title="โหลดงานล่าสุดจาก browser (ไม่ต้องมีไฟล์)" style="color:var(--orange);border-color:var(--orange)44;">↩ งานล่าสุด</button>
+    </div>
+    <div id="save-toast" style="font-size:11px;color:var(--green);display:none;"></div>
+  </div>
+</div>
+
+<!-- STEP 1 -->
+<div class="panel active" id="panel1">
+  <div class="panel-title">📂 นำเข้าข้อมูล</div>
+
+  <!-- Source tabs -->
+  <div style="display:flex;gap:6px;margin-bottom:18px;">
+    <button class="src-tab active" id="srctab-file" onclick="setSrcTab('file')">📁 ไฟล์</button>
+    <button class="src-tab" id="srctab-gsheet" onclick="setSrcTab('gsheet')">🟢 Google Sheets</button>
+  </div>
+
+  <!-- FILE panel -->
+  <div id="src-file-panel">
+    <div style="color:var(--muted);font-size:13px;margin-bottom:14px;">รองรับ .xlsx · .xls · .csv · .ods · .tsv · .txt — ประมวลผลในเบราว์เซอร์ทั้งหมด</div>
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('finput').click()"
+      ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+      <div class="ico">📊</div>
+      <strong>คลิกเพื่อเลือกไฟล์ หรือลากมาวางที่นี่</strong>
+      <p style="color:var(--muted);font-size:12px;margin-top:6px;">.xlsx / .xls / .csv / .ods / .tsv / .txt</p>
+    </div>
+    <input type="file" id="finput" accept=".xlsx,.xls,.csv,.ods,.tsv,.txt" style="display:none" onchange="loadFile(this.files[0])">
+    <div id="sheet-box" style="display:none;margin-top:14px;">
+      <div class="card">
+        <div class="card-title">เลือก Sheet</div>
+        <div class="row"><span class="label-sm">Sheet</span><select id="sheet-sel" onchange="loadSheet()"></select></div>
+      </div>
+    </div>
+    <div id="raw-box" style="display:none;margin-top:14px;">
+      <div class="card">
+        <div class="card-title">ตัวอย่าง 5 แถวแรก</div>
+        <div class="tbl-wrap" id="raw-preview"></div>
+      </div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="goStep(2)">ถัดไป →</button></div>
+    </div>
+  </div>
+
+  <!-- GOOGLE SHEETS panel -->
+  <div id="src-gsheet-panel" style="display:none;">
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">🔗 วาง Google Sheets URL</div>
+      <input id="gs-url" class="rule-input" style="width:100%;margin-bottom:8px;"
+        placeholder="https://docs.google.com/spreadsheets/d/..."
+        oninput="onGsUrlInput(this.value)">
+      <div id="gs-url-status" style="font-size:12px;min-height:18px;"></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px;">
+        วาง URL → ระบบโหลดให้เลย · ใช้ได้กับ Sheet ที่ตั้งเป็น <strong>"Anyone with the link"</strong>
+      </div>
+    </div>
+
+    <div id="gs-sheet-select-wrap" style="display:none;" class="card">
+      <div class="card-title">📋 เลือก Sheet Tab</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="gs-sheet-tabs"></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label class="exp-check"><input type="checkbox" id="gs-realtime" onchange="toggleRealtime(this.checked)"> Auto-refresh ทุก</label>
+        <input type="number" id="gs-interval" class="rule-input" style="width:60px;" value="30" min="5">
+        <span style="font-size:12px;color:var(--muted);">วินาที</span>
+        <div id="gs-realtime-indicator" style="display:none;align-items:center;gap:5px;font-size:12px;color:var(--green);">
+          <div style="width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;"></div>
+          <span id="gs-realtime-txt">Live</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="gs-status" style="font-size:13px;padding:10px 14px;border-radius:8px;display:none;margin-bottom:12px;white-space:pre-line;"></div>
+
+    <div id="gs-preview-wrap" style="display:none;margin-bottom:12px;">
+      <div class="card">
+        <div class="card-title">ตัวอย่างข้อมูล</div>
+        <div class="tbl-wrap" id="gs-raw-preview"></div>
+      </div>
+    </div>
+
+    <button class="btn btn-ghost" id="gs-next-btn" onclick="goStep(2)" style="display:none;margin-bottom:12px;">ถัดไป →</button>
+
+    <details>
+      <summary style="font-size:12px;color:var(--muted);cursor:pointer;user-select:none;padding:4px 0;">
+        🔑 Sheet ไม่ Public? ใช้ API Key แทน
+      </summary>
+      <div style="margin-top:10px;padding:14px;background:var(--s2);border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.6;">
+          สร้างฟรีที่ <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:var(--accent);">Google Cloud Console</a>
+          → Create credentials → API key → Enable "Google Sheets API"
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input id="gs-apikey" class="rule-input" style="flex:1;" type="password" placeholder="AIzaSy...">
+          <button class="btn btn-ghost" style="padding:6px 10px;font-size:13px;"
+            onclick="const el=document.getElementById('gs-apikey');el.type=el.type==='password'?'text':'password';">👁</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label class="exp-check"><input type="checkbox" id="gs-save-key" checked> จำ API key ใน browser</label>
+          <div style="flex:1;"></div>
+          <input id="gs-sheetname" class="rule-input" style="width:100px;" placeholder="Sheet1" value="Sheet1" title="ชื่อ Sheet">
+          <button class="btn btn-primary" style="padding:6px 14px;font-size:12px;" onclick="fetchGoogleSheet(null,false)">📡 โหลด</button>
+        </div>
+      </div>
+    </details>
+  </div>
+</div>
+<!-- STEP 2 -->
+<div class="panel" id="panel2">
+  <div class="panel-title">🪪 ออกแบบบัตรผู้เข้าพัก</div>
+  <div class="panel-sub">เลือกว่าบัตรแต่ละคนจะแสดงข้อมูลอะไร และเรียงลำดับยังไง</div>
+
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start;">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="sec-hdr">
+          <div class="sec-icon-wrap">🔑</div>
+          <div>
+            <div class="sec-title">ตัวระบุตัวตน (ID)</div>
+            <div class="sec-sub">คอลัมน์ที่ทำให้รู้ว่าใคร เช่น รหัส หรือชื่อ — ห้ามซ้ำกัน</div>
+          </div>
+        </div>
+        <select id="label-sel" onchange="onLabelChange()" style="width:100%;margin-top:12px;"></select>
+      </div>
+      <div class="card">
+        <div class="sec-hdr" style="margin-bottom:12px;">
+          <div class="sec-icon-wrap">📋</div>
+          <div>
+            <div class="sec-title">ข้อมูลที่มีทั้งหมด</div>
+            <div class="sec-sub">เลือกข้อมูลที่อยากให้ปรากฏในบัตร · ✓ = เปิดใช้แล้ว</div>
+          </div>
+        </div>
+        <div class="col-grid" id="col-grid"></div>
+      </div>
+    </div>
+
+    <div class="card fmt-panel" style="position:sticky;top:70px;">
+      <div class="sec-hdr" style="margin-bottom:14px;">
+        <div class="sec-icon-wrap">↕</div>
+        <div>
+          <div class="sec-title">ข้อความในบัตร</div>
+          <div class="sec-sub">เลือกข้อมูลที่จะแสดงในบัตร แล้วลากจัดลำดับ</div>
+        </div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:700;margin-bottom:6px;">เพิ่มลงบัตร →</div>
+      <div id="fmt-pool" style="display:flex;gap:5px;flex-wrap:wrap;min-height:30px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);"></div>
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:700;margin-bottom:8px;">บัตรจะแสดงตามลำดับนี้</div>
+      <div id="fmt-sortable" class="fmt-drop-zone"></div>
+      <div class="fmt-preview-chip" style="margin-top:16px;">
+        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px;">บัตรหน้าตาแบบนี้</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar-mock">A</div>
+          <div>
+            <div id="fmt-preview-main" style="font-size:13px;font-weight:700;color:var(--text);line-height:1.3;"></div>
+            <div id="fmt-preview-sub" style="font-size:11px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:3px;" id="fmt-preview-dots"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goStep(1)">← ย้อนกลับ</button>
+    <button class="btn btn-primary" onclick="goStep(3)">ถัดไป: ตั้งสี →</button>
+  </div>
+</div>
+<!-- STEP 3 -->
+<div class="panel" id="panel3">
+  <div class="panel-title">🎨 ระบายสีตามเงื่อนไข</div>
+  <div class="panel-sub">ใช้สีช่วยให้แยกกลุ่มได้ทันที เช่น ผู้ชาย=น้ำเงิน ผู้หญิง=ชมพู หรือ ทีม A=แดง ทีม B=เขียว</div>
+  <div id="rule-groups"></div>
+  <button class="add-btn" onclick="addRuleGroup()">+ เพิ่มค่าที่ต้องการระบายสีสีใหม่ (เช่น แยกตามทีม)</button>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goStep(2)">← ย้อนกลับ</button>
+    <button class="btn btn-primary" onclick="goStep(4)">ถัดไป: จัดห้อง →</button>
+  </div>
+</div>
+
+<!-- STEP 4 -->
+<div class="panel wide active-room" id="panel4" style="display:none;">
+  <div class="room-layout">
+    <div class="rm-sidebar">
+      <div class="rm-sidebar-hdr">
+        <strong style="font-size:13px;">รายชื่อผู้เข้าพัก</strong>
+        <span class="un-ct" id="un-count">0</span>
+      </div>
+      <div class="rm-search">
+        <input type="text" id="rm-search-inp" placeholder="ค้นหา..." oninput="filterPeople(this.value)">
+      </div>
+      <div class="person-list" id="person-list"></div>
+      <div class="rm-bottom">
+        <div class="stat-pill"><div class="dot8" style="background:var(--accent)"></div><span id="st-un">-</span></div>
+        <div class="stat-pill"><div class="dot8" style="background:var(--green)"></div><span id="st-as">-</span></div>
+        <button class="btn btn-ghost" style="padding:5px 12px;font-size:12px;margin-left:auto;" onclick="showAutoPair()">⚡ จัดห้องอัตโนมัติ</button>
+        <button class="btn btn-primary" style="padding:5px 12px;font-size:12px;" onclick="goStep(5)">Preview →</button>
+      </div>
+    </div>
+    <div class="rm-grid-wrap" id="rm-grid-wrap"></div>
+  </div>
+</div>
+
+<!-- STEP 5 -->
+<div class="panel" id="panel5" style="padding:0;max-width:100%;">
+  <!-- Sticky top action bar -->
+  <div class="preview-bar" id="preview-bar-top">
+    <div style="display:flex;align-items:center;gap:8px;flex:1;overflow:hidden;">
+      <span style="font-size:13px;font-weight:700;">👁 Preview</span>
+      <div id="legend-area-top" style="display:flex;gap:5px;flex-wrap:wrap;overflow:hidden;"></div>
+    </div>
+    <button class="btn btn-ghost" style="padding:5px 14px;font-size:13px;" onclick="goStep(4)">← กลับ</button>
+    <button class="btn btn-green" style="padding:5px 18px;font-size:13px;" onclick="showExport()">⬇ Export</button>
+  </div>
+
+  <!-- Content -->
+  <div style="padding:16px 20px;max-width:100%;">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">Legend สี</div>
+      <div id="legend-area" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="tbl-wrap" id="preview-tbl"></div>
+    </div>
+  </div>
+
+  <!-- Sticky bottom action bar (mirrors top) -->
+  <div class="preview-bar" id="preview-bar-bot" style="border-top:1px solid var(--border);border-bottom:none;bottom:0;top:auto;position:sticky;">
+    <div style="font-size:12px;color:var(--muted);" id="preview-count-bot"></div>
+    <div style="margin-left:auto;display:flex;gap:8px;">
+      <button class="btn btn-ghost" style="padding:5px 14px;font-size:13px;" onclick="goStep(4)">← กลับ</button>
+      <button class="btn btn-green" style="padding:5px 18px;font-size:13px;" onclick="showExport()">⬇ Export</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT OVERLAY -->
+<!-- EXPORT MODAL -->
+<div class="exp-overlay" id="exp-overlay">
+  <div class="exp-box" id="exp-box">
+
+    <!-- HEADER -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div style="font-size:16px;font-weight:700;">⬇ Export</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">เลือก Layout → Preview → ดาวน์โหลด</div>
+      </div>
+      <button onclick="closeExport()" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1;">×</button>
+    </div>
+
+    <!-- FORMAT TABS -->
+    <div style="display:flex;gap:5px;margin-bottom:16px;flex-wrap:wrap;">
+      <button class="fmt-tab active" id="ftab-excel" onclick="setFmtTab('excel')">📊 Excel</button>
+      <button class="fmt-tab" id="ftab-csv" onclick="setFmtTab('csv')">📄 CSV</button>
+      <button class="fmt-tab" id="ftab-pdf" onclick="setFmtTab('pdf')">🖨 PDF/Print</button>
+      <button class="fmt-tab" id="ftab-img" onclick="setFmtTab('img')">🖼 รูปภาพ</button>
+    </div>
+
+    <!-- LAYOUT PICKER -->
+    <div style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px;">Layout</div>
+    <div class="layout-grid" id="layout-picker">
+      <div class="layout-card active-layout" data-l="pair" onclick="setLayout('pair')">
+        <div class="layout-thumb">
+          <div class="lt-row"><div class="lt-cell wide blue"></div><div class="lt-cell wide pink"></div></div>
+          <div class="lt-row"><div class="lt-cell wide green"></div><div class="lt-cell wide orange"></div></div>
+          <div class="lt-row"><div class="lt-cell wide blue"></div><div class="lt-cell wide blue"></div></div>
+        </div>
+        <div class="layout-label">คู่ห้อง</div>
+        <div class="layout-sub">A1 A2 | B1 B2<br>1 แถว = 1 ห้อง</div>
+      </div>
+      <div class="layout-card" data-l="single" onclick="setLayout('single')">
+        <div class="layout-thumb">
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide blue"></div><div class="lt-cell sm gray"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide pink"></div><div class="lt-cell sm gray"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide green"></div><div class="lt-cell sm gray"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide orange"></div><div class="lt-cell sm gray"></div></div>
+        </div>
+        <div class="layout-label">รายชื่อ</div>
+        <div class="layout-sub">1 แถว = 1 คน<br>พร้อมเลขห้อง</div>
+      </div>
+      <div class="layout-card" data-l="room" onclick="setLayout('room')">
+        <div class="layout-thumb">
+          <div class="lt-row"><div class="lt-cell full accent"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide blue"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide pink"></div></div>
+          <div class="lt-row"><div class="lt-cell full accent2"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide green"></div></div>
+        </div>
+        <div class="layout-label">ห้อง → คน</div>
+        <div class="layout-sub">Header ห้อง<br>list ชื่อข้างใต้</div>
+      </div>
+      <div class="layout-card" data-l="group" onclick="setLayout('group')">
+        <div class="layout-thumb">
+          <div class="lt-row"><div class="lt-cell full blue-h"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide blue"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide blue2"></div></div>
+          <div class="lt-row"><div class="lt-cell full pink-h"></div></div>
+          <div class="lt-row"><div class="lt-cell thin gray"></div><div class="lt-cell wide pink"></div></div>
+        </div>
+        <div class="layout-label">แยกกลุ่มสี</div>
+        <div class="layout-sub">section ชาย / หญิง<br>หรือตามกฎสี</div>
+      </div>
+    </div>
+
+    <!-- OPTIONS ROW -->
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 10px;">
+      <label class="exp-check"><input type="checkbox" id="wopt-num" checked onchange="renderExpPreview()"> ลำดับที่</label>
+      <label class="exp-check"><input type="checkbox" id="wopt-color" checked onchange="renderExpPreview()"> สีพื้นหลัง</label>
+      <label class="exp-check"><input type="checkbox" id="wopt-remark" onchange="renderExpPreview()"> คอลัมน์หมายเหตุ</label>
+      <label class="exp-check" id="orient-wrap"><input type="checkbox" id="wopt-landscape" onchange="toggleLandscape(this.checked)"> แนวนอน (PDF/Print)</label>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input id="wopt-title" class="rule-input" style="flex:1;" placeholder="ชื่อเอกสาร เช่น ตารางห้องพัก รุ่น 13" value="ตารางจัดห้องพัก" oninput="renderExpPreview()">
+    </div>
+
+    <!-- LIVE PREVIEW -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <div style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.7px;">Preview — ตารางที่จะ export</div>
+      <button onclick="renderExpPreview()" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:11px;padding:2px 8px;cursor:pointer;">🔄 refresh</button>
+    </div>
+    <div id="exp-preview-wrap" style="border:1px solid var(--border);border-radius:8px;overflow:auto;min-height:120px;max-height:380px;background:#fff;position:relative;"></div>
+
+    <!-- DOWNLOAD BTN -->
+    <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700;margin-bottom:8px;">ดาวน์โหลด</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="closeExport()" style="margin-right:auto;">ยกเลิก</button>
+        <button class="btn btn-ghost" id="exp-copy-btn" onclick="copyPreviewImage()" style="display:none;">🖼 เปิดรูป / Copy</button>
+        <button class="btn btn-primary" id="exp-dl-btn" onclick="doDownload()" style="min-width:140px;padding:10px 20px;font-size:14px;">⬇ ดาวน์โหลด</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let workbook=null,allSheets={},rawData=[],headers=[];
+let labelCol='',selectedCols=[],displayFmt=[];
+let colorRuleGroups=[];
+let rooms=[];
+let currentStep=1;
+let dragCode=null;
+const PRESETS=['#5b8dee','#f472b6','#3ecf8e','#f59e0b','#a78bfa','#f06565','#38bdf8','#fb923c','#34d399','#e879f9','#22d3ee','#84cc16','#ec4899','#14b8a6','#f97316'];
+function esc(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');}
+// Pick a color not already used by any existing rule
+function pickUnusedColor(){
+  const used=new Set(colorRuleGroups.flatMap(g=>g.rules.map(r=>r.color.toLowerCase())));
+  return PRESETS.find(c=>!used.has(c.toLowerCase()))||PRESETS[Math.floor(Math.random()*PRESETS.length)];
+}
+
+function tryGoStep(n){if(n<currentStep||(n===currentStep+1&&canAdvance())||n<=currentStep)goStep(n);}
+function canAdvance(){return true;}
+
+function goStep(n){
+  if(n===2)buildColPicker();
+  if(n===3)buildColorRulesUI();
+  if(n===4){buildRoomLayout();showRoomPanel();}
+  else hideRoomPanel();
+  if(n===5)buildPreview();
+  currentStep=n;
+  for(let i=1;i<=5;i++){
+    const p=document.getElementById('panel'+i);
+    if(i===4){p.style.display=i===n?'block':'none';}
+    else{p.classList.toggle('active',i===n);}
+    const s=document.getElementById('st'+i);
+    s.className='step'+(i===n?' active':i<n?' done':'');
+  }
+}
+
+function showRoomPanel(){document.getElementById('panel4').style.display='block';}
+function hideRoomPanel(){document.getElementById('panel4').style.display='none';}
+
+// UPLOAD
+function dragOver(e){e.preventDefault();document.getElementById('upload-zone').classList.add('drag');}
+function dragLeave(){document.getElementById('upload-zone').classList.remove('drag');}
+function dropFile(e){e.preventDefault();dragLeave();loadFile(e.dataTransfer.files[0]);}
+
+function loadFile(file){
+  if(!file)return;
+  const zone=document.getElementById('upload-zone');
+  const ext=file.name.split('.').pop().toLowerCase();
+  zone.innerHTML=`<div class="ico">⏳</div><strong>${file.name}</strong><p style="color:var(--muted);font-size:12px;margin-top:6px;">กำลังโหลด...</p>`;
+
+  // TSV / plain text → parse directly as text
+  if(ext==='tsv'||ext==='txt'){
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const text=e.target.result;
+      const sep=ext==='tsv'||text.includes('\t')? '\t':',';
+      const ws=XLSX.utils.aoa_to_sheet(text.trim().split('\n').map(row=>row.split(sep)));
+      workbook={SheetNames:['Sheet1'],Sheets:{Sheet1:ws}};
+      allSheets={Sheet1:XLSX.utils.sheet_to_json(ws,{defval:''})};
+      document.getElementById('sheet-box').style.display='none';
+      zone.innerHTML=`<div class="ico">✅</div><strong>${file.name}</strong><p style="color:var(--green);font-size:12px;margin-top:6px;">โหลดสำเร็จ</p>`;
+      loadSheet();
+    };
+    reader.readAsText(file,'UTF-8');
+    return;
+  }
+
+  // CSV → try text first for encoding flexibility
+  if(ext==='csv'){
+    const reader=new FileReader();
+    reader.onload=e=>{
+      try{
+        const text=e.target.result;
+        const ws=XLSX.read(text,{type:'string'}).Sheets;
+        workbook=XLSX.read(text,{type:'string'});
+      }catch(err){
+        workbook=XLSX.read(new Uint8Array(new TextEncoder().encode(e.target.result)),{type:'array'});
+      }
+      const names=workbook.SheetNames;
+      allSheets={};
+      names.forEach(n=>allSheets[n]=XLSX.utils.sheet_to_json(workbook.Sheets[n],{defval:''}));
+      document.getElementById('sheet-sel').innerHTML=names.map(n=>`<option>${n}</option>`).join('');
+      document.getElementById('sheet-box').style.display=names.length>1?'block':'none';
+      zone.innerHTML=`<div class="ico">✅</div><strong>${file.name}</strong><p style="color:var(--green);font-size:12px;margin-top:6px;">โหลดสำเร็จ</p>`;
+      loadSheet();
+    };
+    // Try UTF-8 first, fallback handled inside
+    reader.readAsText(file,'UTF-8');
+    return;
+  }
+
+  // XLSX / XLS / ODS / all binary formats → ArrayBuffer
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=new Uint8Array(e.target.result);
+      // ODS needs explicit type hint
+      const opts=ext==='ods'?{type:'array',dense:false}:{type:'array'};
+      workbook=XLSX.read(data,opts);
+      const names=workbook.SheetNames;
+      allSheets={};
+      names.forEach(n=>allSheets[n]=XLSX.utils.sheet_to_json(workbook.Sheets[n],{defval:''}));
+      const sel=document.getElementById('sheet-sel');
+      sel.innerHTML=names.map(n=>`<option>${n}</option>`).join('');
+      document.getElementById('sheet-box').style.display=names.length>1?'block':'none';
+      zone.innerHTML=`<div class="ico">✅</div><strong>${file.name}</strong><p style="color:var(--green);font-size:12px;margin-top:6px;">โหลดสำเร็จ · ${names.length} sheet</p>`;
+      loadSheet();
+    }catch(err){
+      zone.innerHTML=`<div class="ico">❌</div><strong>${file.name}</strong><p style="color:var(--red);font-size:12px;margin-top:6px;">โหลดไม่สำเร็จ: ${err.message}</p>`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function loadSheet(){
+  const name=document.getElementById('sheet-sel').value||workbook.SheetNames[0];
+  rawData=allSheets[name]||[];
+  if(!rawData.length)return;
+  headers=Object.keys(rawData[0]);
+  labelCol=headers[0];
+  selectedCols=[...headers];
+  displayFmt=[headers[0]];
+  rooms=[];
+  showRawPreview();
+  document.getElementById('raw-box').style.display='block';
+}
+
+function showRawPreview(){
+  const rows=rawData.slice(0,5);
+  let h='<table><thead><tr>'+headers.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>';
+  rows.forEach(r=>{h+='<tr>'+headers.map(c=>`<td>${r[c]??''}</td>`).join('')+'</tr>';});
+  document.getElementById('raw-preview').innerHTML=h+'</tbody></table>';
+}
+
+// COL PICKER
+function buildColPicker(){
+  document.getElementById('label-sel').innerHTML=headers.map(h=>`<option${h===labelCol?' selected':''}>${h}</option>`).join('');
+  renderColGrid();
+  renderFmtUI();
+}
+
+function onLabelChange(){
+  labelCol=document.getElementById('label-sel').value;
+  if(!displayFmt.includes(labelCol))displayFmt=[labelCol,...displayFmt.filter(c=>c!==labelCol)];
+  renderColGrid();
+  renderFmtUI();
+}
+
+function renderColGrid(){
+  document.getElementById('col-grid').innerHTML=headers.map(h=>{
+    const isL=h===labelCol, isSel=selectedCols.includes(h)||isL;
+    const sample=[...new Set(rawData.slice(0,4).map(r=>String(r[h]??'')).filter(Boolean))].slice(0,3).join(' / ');
+    const inFmt=displayFmt.includes(h);
+    let cls='col-card';
+    if(isL) cls+=' lbl'; else if(isSel) cls+=' sel';
+    const checkMark=isL?'🔑':isSel?'✓':'';
+    return `<div class="${cls}" onclick="toggleCol('${esc(h)}')">  
+      <div class="col-check">${checkMark}</div>
+      <div class="col-name">${h}</div>
+      <div class="col-sample">${sample||'—'}</div>
+      ${inFmt?'<span class="col-type-tag" style="background:rgba(91,141,238,.15);color:var(--accent);">📌 แสดงในบัตร</span>':''}
+    </div>`;
+  }).join('');
+}
+
+function toggleCol(h){
+  if(h===labelCol) return;
+  if(selectedCols.includes(h)){
+    selectedCols=selectedCols.filter(c=>c!==h);
+    displayFmt=displayFmt.filter(c=>c!==h);
+  } else {
+    selectedCols.push(h);
+  }
+  renderColGrid();
+  renderFmtUI();
+}
+
+// ── Drag-to-sort state ──
+let fmtDragIdx=null;
+
+function renderFmtUI(){
+  const avail=[labelCol,...selectedCols.filter(c=>c!==labelCol)];
+
+  // Pool chips (not yet in displayFmt)
+  const poolEl=document.getElementById('fmt-pool');
+  if(poolEl){
+    poolEl.innerHTML=avail.map(h=>{
+      const inFmt=displayFmt.includes(h);
+      return `<span class="fmt-pool-chip${inFmt?' in-fmt':''}" onclick="addToFmt('${esc(h)}')">${inFmt?'✓':'+' } ${h}</span>`;
+    }).join('');
+  }
+
+  // Sortable list
+  const sortEl=document.getElementById('fmt-sortable');
+  if(sortEl){
+    if(!displayFmt.length){
+      sortEl.innerHTML='<div class="fmt-empty-hint">กดเพิ่ม แล้วลากสลับลำดับคอลัมน์</div>';
+    } else {
+      sortEl.innerHTML=displayFmt.map((h,i)=>`
+        <div class="fmt-item" draggable="true" data-fmtidx="${i}"
+          ondragstart="fmtDragStart(event,${i})"
+          ondragover="fmtDragOver(event,${i})"
+          ondragleave="fmtDragLeave(event)"
+          ondrop="fmtDrop(event,${i})"
+          ondragend="fmtDragEnd()">
+          <span class="fmt-idx">${i+1}</span>
+          <span class="drag-handle">⠿</span>
+          <span class="fmt-name">${h}</span>
+          ${displayFmt.length>1?`<button class="fmt-remove" onclick="removeFromFmt('${esc(h)}')">×</button>`:''}
+        </div>`).join('');
+    }
+  }
+
+  updateFmtPreview();
+}
+
+function addToFmt(h){
+  if(!displayFmt.includes(h)) displayFmt.push(h);
+  renderFmtUI();
+  renderColGrid();
+}
+function removeFromFmt(h){
+  if(displayFmt.length===1) return;
+  displayFmt=displayFmt.filter(c=>c!==h);
+  renderFmtUI();
+  renderColGrid();
+}
+// keep old helpers for backward compat
+function toggleFmt(h){
+  if(displayFmt.includes(h)){if(displayFmt.length===1)return;displayFmt=displayFmt.filter(c=>c!==h);}
+  else displayFmt.push(h);
+  renderFmtUI();
+}
+function removeFmt(h){removeFromFmt(h);}
+
+function updateFmtPreview(){
+  const s=rawData[0]||{};
+  const mainEl=document.getElementById('fmt-preview-main');
+  const subEl=document.getElementById('fmt-preview-sub');
+  if(!mainEl) return;
+  const parts=displayFmt.map(h=>String(s[h]??h));
+  mainEl.textContent=parts[0]||'—';
+  subEl.textContent=parts.slice(1).join(' · ');
+}
+
+// Drag-to-sort for fmt
+function fmtDragStart(e,idx){
+  fmtDragIdx=idx;
+  e.dataTransfer.effectAllowed='move';
+  setTimeout(()=>{
+    const el=document.querySelector(`.fmt-item[data-fmtidx="${idx}"]`);
+    if(el)el.classList.add('dragging-fmt');
+  },0);
+}
+function fmtDragOver(e,idx){
+  e.preventDefault();
+  document.querySelectorAll('.fmt-item').forEach(el=>el.classList.remove('drag-over-fmt'));
+  const el=document.querySelector(`.fmt-item[data-fmtidx="${idx}"]`);
+  if(el&&idx!==fmtDragIdx)el.classList.add('drag-over-fmt');
+}
+function fmtDragLeave(e){
+  e.currentTarget.classList.remove('drag-over-fmt');
+}
+function fmtDrop(e,toIdx){
+  e.preventDefault();
+  if(fmtDragIdx===null||fmtDragIdx===toIdx) return;
+  const moved=displayFmt.splice(fmtDragIdx,1)[0];
+  displayFmt.splice(toIdx,0,moved);
+  fmtDragIdx=null;
+  renderFmtUI();
+}
+function fmtDragEnd(){
+  document.querySelectorAll('.fmt-item').forEach(el=>{
+    el.classList.remove('dragging-fmt');
+    el.classList.remove('drag-over-fmt');
+  });
+  fmtDragIdx=null;
+}
+
+// COLOR RULES
+function buildColorRulesUI(){
+  if(colorRuleGroups.length===0)addRuleGroup();
+  renderRuleGroups();
+}
+
+function addRuleGroup(){
+  // Default to first column not already used as a rule group
+  const usedCols=new Set(colorRuleGroups.map(g=>g.col));
+  const targetCol=headers.find(h=>!usedCols.has(h))||headers[0];
+  // Auto-create rules with UNIQUE colors assigned sequentially
+  const existingVals=new Set(colorRuleGroups.flatMap(g=>g.col===targetCol?g.rules.map(r=>r.value).filter(Boolean):[]));
+  const uniq=[...new Set(rawData.map(r=>String(r[targetCol]??'')).filter(Boolean))].slice(0,15);
+  const unassigned=uniq.filter(v=>!existingVals.has(v));
+  if(unassigned.length>0){
+    // Build a pool of colors not yet used globally, then assign in order
+    const globalUsed=new Set(colorRuleGroups.flatMap(g=>g.rules.map(r=>r.color.toLowerCase())));
+    const pool=PRESETS.filter(p=>!globalUsed.has(p.toLowerCase()));
+    // If pool exhausted, use all presets cycling
+    const getColor=(idx)=>pool.length>0?pool[idx%pool.length]:PRESETS[idx%PRESETS.length];
+    const newRules=unassigned.map((v,idx)=>({value:v,alias:'',color:getColor(idx)}));
+    colorRuleGroups.push({col:targetCol,rules:newRules});
+  } else {
+    colorRuleGroups.push({col:targetCol,rules:[{value:'',alias:'',color:pickUnusedColor()}]});
+  }
+  renderRuleGroups();
+}
+
+function renderRuleGroups(){
+  document.getElementById('rule-groups').innerHTML=colorRuleGroups.map((g,gi)=>{
+    const uniq=[...new Set(rawData.map(r=>String(r[g.col]??'')).filter(Boolean))].slice(0,30);
+    // values already assigned to a rule in this group
+    const usedVals=new Set(g.rules.map(r=>r.value).filter(Boolean));
+    return `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+        <div class="card-title" style="margin:0;flex-shrink:0;">เงื่อนไขที่ ${gi+1} —</div>
+        <select style="flex:1;" onchange="setGCol(${gi},this.value)">
+          ${headers.map(h=>`<option${h===g.col?' selected':''} >${h}</option>`).join('')}
+        </select>
+        <button class="rule-del" onclick="removeGroup(${gi})">🗑</button>
+      </div>
+      <div style="padding:8px 10px;background:rgba(91,141,238,.06);border:1px solid rgba(91,141,238,.15);border-radius:8px;margin-bottom:10px;font-size:12px;color:#8aaff0;">
+        💡 เลือกข้อมูลจาก <strong>ค่าที่พบ</strong> แล้วกำหนดสีและป้ายชื่อ — ทำได้หลายค่าในกลุ่มเดียวกัน
+      </div>
+      ${g.rules.map((r,ri)=>{
+        // pills: hide already-used values (except this rule's own value)
+        const availPills=uniq.filter(v=>v===r.value||!usedVals.has(v));
+        const pillsHtml=availPills.map(v=>{
+          const isActive=r.value===v;
+          const vSafe=esc(v);
+          return `<span class="val-pill${isActive?' active':''}"
+            style="${isActive?`border-color:${r.color};background:${r.color}22;color:${r.color};`:''}"
+            onclick="pickVal(${gi},${ri},'${vSafe}')">${v}</span>`;
+        }).join('');
+        const displayAlias=r.alias||r.value||'…';
+        return `<div class="rule-row">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:600;">ค่าที่ ${ri+1}</div>
+          <div class="rule-val-pills">
+            ${pillsHtml}
+
+            <span class="val-pill" style="border-style:dashed;" title="พิมพ์เองถ้าค่าไม่อยู่ในรายการ">+ กรอกเอง</span>
+          </div>
+          <div class="rule-bottom">
+            <span style="font-size:12px;color:var(--muted);white-space:nowrap;min-width:80px;">ถ้าข้อมูลเป็น</span>
+            <input class="rule-input" value="${(r.value||''  ).replace(/"/g,'&quot;')}" placeholder="ระบุค่า หรือคลิกจากรายการบน" oninput="setRVal(${gi},${ri},this.value)">
+            <span style="font-size:11px;color:var(--muted);white-space:nowrap;">ป้ายชื่อ</span>
+            <input class="rule-alias" value="${(r.alias||''  ).replace(/"/g,'&quot;')}" placeholder="${(r.value||'ชื่อแสดง'  ).replace(/"/g,'&quot;')}" oninput="setRAlias(${gi},${ri},this.value)" title="ถ้าไม่กรอก จะใช้ค่าเดิมเป็นป้าย">
+            <input type="color" class="color-pick" value="${r.color}" onchange="setRColor(${gi},${ri},this.value)">
+            <div class="tag" style="background:${r.color}22;color:${r.color};border:1px solid ${r.color}44;min-width:60px;justify-content:center;">${displayAlias}</div>
+            <button class="rule-del" onclick="removeRule(${gi},${ri})">×</button>
+          </div>
+        </div>`;
+      }).join('')}
+      <button class="add-btn" onclick="addRule(${gi})">+ เพิ่มค่าที่ต้องการระบายสี</button>
+    </div>`;
+  }).join('');
+}
+
+function pickVal(gi,ri,v){
+  const rule=colorRuleGroups[gi].rules[ri];
+  rule.value=v;
+  // Auto-fill color if this is a fresh rule (color matches a preset not yet used by others)
+  const usedColors=new Set(colorRuleGroups.flatMap((g,gii)=>g.rules.filter((_,rii)=>!(gii===gi&&rii===ri)).map(r=>r.color.toLowerCase())));
+  if(PRESETS.map(p=>p.toLowerCase()).includes(rule.color.toLowerCase())&&usedColors.has(rule.color.toLowerCase())){
+    rule.color=pickUnusedColor();
+  }
+  // Auto-fill alias from value if empty
+  if(!rule.alias) rule.alias='';
+  renderRuleGroups();
+}
+function setGCol(gi,v){
+  colorRuleGroups[gi].col=v;
+  // Rebuild rules from new column's unique values (preserve count of rules if manually edited)
+  const wasAutoFilled=colorRuleGroups[gi].rules.every(r=>!r.alias&&PRESETS.includes(r.color)||r.value==='');
+  // Always reset — column changed means values changed
+  const uniqNew=[...new Set(rawData.map(r=>String(r[v]??'')).filter(Boolean))].slice(0,15);
+  const existingVals=new Set(colorRuleGroups.flatMap((g,gii)=>gii!==gi?g.rules.map(r=>r.value).filter(Boolean):[]));
+  const unassigned=uniqNew.filter(val=>!existingVals.has(val));
+  const globalUsed2=new Set(colorRuleGroups.flatMap((g,gii)=>gii!==gi?g.rules.map(r=>r.color.toLowerCase()):[]) );
+  const pool2=PRESETS.filter(p=>!globalUsed2.has(p.toLowerCase()));
+  const getC=(idx)=>pool2.length>0?pool2[idx%pool2.length]:PRESETS[idx%PRESETS.length];
+  colorRuleGroups[gi].rules=unassigned.length>0
+    ?unassigned.map((val,idx)=>({value:val,alias:'',color:getC(idx)}))
+    :[{value:'',alias:'',color:pickUnusedColor()}];
+  renderRuleGroups();
+}
+function setRVal(gi,ri,v){colorRuleGroups[gi].rules[ri].value=v;}
+function setRAlias(gi,ri,v){colorRuleGroups[gi].rules[ri].alias=v;}
+function setRColor(gi,ri,v){colorRuleGroups[gi].rules[ri].color=v;renderRuleGroups();}
+function removeRule(gi,ri){
+  colorRuleGroups[gi].rules.splice(ri,1);
+  if(!colorRuleGroups[gi].rules.length)colorRuleGroups[gi].rules.push({value:'',alias:'',color:'#5b8dee'});
+  renderRuleGroups();
+}
+function removeGroup(gi){colorRuleGroups.splice(gi,1);renderRuleGroups();}
+function addRule(gi){colorRuleGroups[gi].rules.push({value:'',alias:'',color:pickUnusedColor()});renderRuleGroups();}
+
+// COLOR HELPERS
+// Returns array of {color, alias, value} for ALL matching rules
+function getMatches(row){
+  const matches=[];
+  for(const g of colorRuleGroups){
+    const v=String(row[g.col]??'').trim();
+    for(const r of g.rules){
+      if(r.value&&v===r.value.trim()) matches.push({color:r.color,alias:r.alias||r.value,value:r.value});
+    }
+  }
+  return matches;
+}
+// Backwards compat helpers
+function getColor(row){const m=getMatches(row);return m.length?m[0].color:null;}
+function getAlias(row){const m=getMatches(row);return m.length&&m[0].alias?m[0].alias:null;}
+// Render colored dot badges for all matches
+function colorDots(matches,size=10){
+  if(!matches.length) return '';
+  return matches.map(m=>`<span title="${m.alias}" style="display:inline-block;width:${size}px;height:${size}px;border-radius:50%;background:${m.color};flex-shrink:0;"></span>`).join('');
+}
+function colorTags(matches){
+  if(!matches.length) return '';
+  return matches.map(m=>`<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:12px;font-size:10px;font-weight:700;background:${m.color}22;color:${m.color};border:1px solid ${m.color}44;">${m.alias}</span>`).join('');
+}
+function getLabel(row){return displayFmt.map(h=>row[h]??'').join(' · ');}
+
+// last-used room config memory
+let lastRoomCap=2;
+
+// ROOMS
+function buildRoomLayout(){
+  if(rooms.length===0)autoDetectRooms();
+  renderRoomLayout();
+}
+
+function autoDetectRooms(){
+  const roomNumKey=headers.find(h=>/เลขห้อง|ห้อง|room.?num|room.?no/i.test(h)&&!/ประเภท|type/i.test(h));
+  const typeKey=headers.find(h=>/ประเภท.*ห้อง|ห้อง.*ประเภท|room.*type|type.*room/i.test(h));
+  const roomMap={};
+  rawData.forEach(row=>{
+    const rnum=roomNumKey?String(row[roomNumKey]??'').trim():'';
+    const rtype=typeKey?String(row[typeKey]??'').trim():'';
+    const code=String(row[labelCol]??'').trim();
+    if(!code)return;
+    if(rnum){
+      const cap=/เดี่ยว|single/i.test(rtype)?1:2;
+      if(!roomMap[rnum])roomMap[rnum]={number:rnum,capacity:cap,slots:[]};
+      if(!roomMap[rnum].slots.includes(code))roomMap[rnum].slots.push(code);
+    }
+  });
+  if(Object.keys(roomMap).length>0){
+    rooms=Object.values(roomMap).sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}));
+  } else {
+    rooms=[
+      {number:'101',capacity:1,slots:[]},{number:'102',capacity:1,slots:[]},
+      {number:'201',capacity:2,slots:[]},{number:'202',capacity:2,slots:[]},{number:'203',capacity:2,slots:[]}
+    ];
+  }
+}
+function getAssigned(){
+  const s=new Set();
+  rooms.forEach(r=>r.slots.forEach(c=>{if(c)s.add(c);}));
+  return s;
+}
+
+function renderRoomLayout(){
+  const assigned=getAssigned();
+  const total=rawData.filter(r=>String(r[labelCol]??'').trim()).length;
+  const asCount=assigned.size;
+  document.getElementById('un-count').textContent=total-asCount;
+  document.getElementById('st-un').textContent=`ยังไม่มีห้อง ${total-asCount}`;
+  document.getElementById('st-as').textContent=`มีห้องแล้ว ${asCount}`;
+  renderPeopleList('');
+  renderRooms();
+  autoSave();
+}
+
+function filterPeople(q){renderPeopleList(q);}
+
+function renderPeopleList(q){
+  const assigned=getAssigned();
+  const people=rawData.filter(r=>{
+    const code=String(r[labelCol]??'').trim();
+    if(!code||assigned.has(code))return false;
+    if(!q)return true;
+    return Object.values(r).some(v=>String(v).toLowerCase().includes(q.toLowerCase()));
+  });
+  const total=rawData.filter(r=>String(r[labelCol]??'').trim()).length;
+  document.getElementById('un-count').textContent=people.length;
+  document.getElementById('st-un').textContent=`ยังไม่มีห้อง ${people.length}`;
+  document.getElementById('st-as').textContent=`มีห้องแล้ว ${getAssigned().size}`;
+  const list=document.getElementById('person-list');
+  if(!people.length){
+    list.innerHTML=`<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">${q?'ไม่พบ':'✅ ทุกคนได้ห้องแล้ว!'}</div>`;
+    return;
+  }
+  list.innerHTML=people.map(r=>{
+    const code=String(r[labelCol]??'').trim();
+    const matches=getMatches(r);
+    const mainColor=matches.length?matches[0].color:'#5b8dee';
+    const label=getLabel(r);
+    const sub=selectedCols.filter(c=>c!==labelCol&&!displayFmt.includes(c)).map(c=>r[c]??'').filter(Boolean).join(' · ');
+    return `<div class="person-chip" style="background:${mainColor}18;border-color:${mainColor}44;"
+      data-code="${code}" draggable="true"
+      ondragstart="onDS(event,'${esc(code)}')" ondragend="onDE(event)">
+      <div style="flex:1;overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow:hidden;">
+          <span class="chip-label" style="color:${mainColor};flex-shrink:1;min-width:0;">${label}</span>
+          <span style="display:flex;gap:3px;flex-shrink:0;">${colorDots(matches,9)}</span>
+        </div>
+        ${sub?`<div class="chip-sub">${sub}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRooms(){
+  const caps=[...new Set(rooms.map(r=>r.capacity||2))].sort((a,b)=>a-b);
+  const capColors={1:'var(--accent)',2:'var(--green)',3:'var(--orange)'};
+  let html='';
+  caps.forEach(cap=>{
+    const group=rooms.filter(r=>(r.capacity||2)===cap);
+    const col=cap<=3?capColors[cap]:'var(--purple)';
+    const capLabel=cap===1?'ห้องเดี่ยว':`ห้อง ${cap} คน`;
+    html+=`<div style="margin-bottom:22px;">
+      <div class="section-lbl" style="color:${col};">${capLabel} (${group.length} ห้อง · รวม ${group.length*cap} ที่นอน)</div>
+      <div class="rooms-grid">${group.map(r=>renderCard(r,rooms.indexOf(r)+1)).join('')}</div>
+    </div>`;
+  });
+  const capOptions=[1,2,3,4];
+  const isCustom=!capOptions.includes(lastRoomCap);
+  html+=`<div class="card" style="padding:14px;">
+    <div class="card-title">➕ เพิ่มห้องใหม่</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:5px;">เลขห้อง</div>
+        <input id="new-room-num" class="rule-input" style="width:110px;" placeholder="เช่น 301" onkeydown="if(event.key==='Enter')addRoom()">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:5px;">ความจุ (คน/ห้อง)</div>
+        <div style="display:flex;gap:4px;align-items:center;">
+          ${capOptions.map(n=>`<button class="cap-btn${lastRoomCap===n?' on':''}" onclick="setLastCap(${n})">${n}</button>`).join('')}
+          <button class="cap-btn${isCustom?' on':''}" onclick="setLastCap('custom')" title="กำหนดเอง">…</button>
+          <input class="cap-custom" type="number" min="1" max="20" id="cap-custom-val"
+            placeholder="จำนวน" style="display:${isCustom?'inline-block':'none'};"
+            value="${isCustom?lastRoomCap:''}" oninput="setLastCapCustom(this.value)">
+        </div>
+      </div>
+      <button class="btn btn-primary" style="padding:7px 18px;" onclick="addRoom()">+ เพิ่มห้อง</button>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--muted);">จำความจุล่าสุด: <strong style="color:var(--accent);">${lastRoomCap} คน</strong></div>
+  </div>`;
+  document.getElementById('rm-grid-wrap').innerHTML=html;
+}
+
+function setLastCap(n){
+  if(n==='custom'){lastRoomCap=5;}
+  else{lastRoomCap=n;}
+  renderRooms();
+}
+function setLastCapCustom(v){const n=parseInt(v);if(n>0)lastRoomCap=n;}
+
+function renderCard(room,globalIdx){
+  const cap=room.capacity||2;
+  const filled=room.slots.filter(Boolean).length;
+  const isFull=filled>=cap;
+  const capColor=cap===1?'var(--accent)':cap===2?'var(--green)':cap===3?'var(--orange)':'var(--purple)';
+  const rnum=room.number;
+  const rnumSafe=rnum.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  let slots='';
+  for(let i=0;i<cap;i++){
+    const code=room.slots[i];
+    if(code){
+      const row=rawData.find(r=>String(r[labelCol]??'').trim()===code);
+      const matches=row?getMatches(row):[];
+      const color=matches.length?matches[0].color:null;
+      const label=row?getLabel(row):code;
+      slots+=`<div class="slot occ" style="${color?`background:${color}0d;border-color:${color}33;`:''}">
+        <div style="flex:1;overflow:hidden;min-width:0;">
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;">
+            <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1;${color?`color:${color};`:''}">${label}</span>
+            <span style="display:flex;gap:2px;flex-shrink:0;">${colorDots(matches,8)}</span>
+          </div>
+          ${matches.length?`<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;">${colorTags(matches)}</div>`:''}
+        </div>
+        <button class="rm-btn" onclick="removePerson('${rnumSafe}',${i})">×</button>
+      </div>`;
+    } else {
+      slots+=`<div class="slot"
+        ondragover="onDO(event,'${rnumSafe}',${i})"
+        ondragleave="onDL('${rnumSafe}')"
+        ondrop="onDrop(event,'${rnumSafe}',${i})">ลากมาวาง</div>`;
+    }
+  }
+  return `<div class="room-card" style="border-color:${capColor}44;"
+    data-room="${rnum}"
+    ondragover="onDO(event,'${rnumSafe}')"
+    ondragleave="onDL('${rnumSafe}')"
+    ondrop="onDrop(event,'${rnumSafe}')">
+    <div class="rm-hdr">
+      <span class="room-idx">#${globalIdx}</span>
+      <span class="rm-num">${rnum}</span>
+      <span style="font-size:10px;padding:1px 6px;border-radius:4px;font-weight:700;background:${capColor}1a;color:${capColor};">${cap} คน</span>
+      ${isFull?'<span style="font-size:10px;color:var(--green);margin-left:2px;">✓</span>':''}
+      <button onclick="deleteRoom('${rnumSafe}')" style="margin-left:auto;background:none;border:none;color:var(--dim);cursor:pointer;font-size:12px;padding:0 2px;" title="ลบห้อง">🗑</button>
+    </div>
+    <div>${slots}</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:5px;text-align:right;">${filled}/${cap} คน</div>
+  </div>`;
+}
+
+function addRoom(){
+  const numEl=document.getElementById('new-room-num');
+  const num=(numEl&&numEl.value.trim())||('R'+Date.now().toString().slice(-3));
+  if(rooms.find(r=>r.number===num)){alert('เลขห้องนี้มีอยู่แล้ว');return;}
+  const cap=typeof lastRoomCap==='number'?lastRoomCap:(parseInt(document.getElementById('cap-custom-val')?.value)||1);
+  rooms.push({number:num,capacity:cap,slots:Array(cap).fill(null)});
+  if(numEl)numEl.value='';
+  renderRooms();
+}
+
+function deleteRoom(num){
+  rooms=rooms.filter(r=>r.number!==num);
+  renderRoomLayout();
+}
+
+function onDS(e,code){
+  dragCode=code;
+  e.dataTransfer.effectAllowed='move';
+  setTimeout(()=>{const el=document.querySelector(`[data-code="${code}"]`);if(el)el.classList.add('dragging');},0);
+}
+function onDE(){
+  dragCode=null;
+  document.querySelectorAll('.dragging').forEach(el=>el.classList.remove('dragging'));
+  document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+}
+function onDO(e,rnum,si){
+  e.preventDefault();
+  const c=document.querySelector(`[data-room="${rnum}"]`);
+  if(c)c.classList.add('drag-over');
+}
+function onDL(rnum){
+  const c=document.querySelector(`[data-room="${rnum}"]`);
+  if(c)c.classList.remove('drag-over');
+}
+function onDrop(e,rnum,si){
+  e.preventDefault();onDL(rnum);
+  if(!dragCode)return;
+  rooms.forEach(r=>{const i=r.slots.indexOf(dragCode);if(i>-1)r.slots[i]=null;});
+  const room=rooms.find(r=>r.number===rnum);
+  if(!room)return;
+  const max=room.capacity||1;
+  if(si!==undefined){
+    while(room.slots.length<=si)room.slots.push(null);
+    if(!room.slots[si])room.slots[si]=dragCode;
+    else{for(let i=0;i<max;i++){while(room.slots.length<=i)room.slots.push(null);if(!room.slots[i]){room.slots[i]=dragCode;break;}}}
+  } else {
+    for(let i=0;i<max;i++){while(room.slots.length<=i)room.slots.push(null);if(!room.slots[i]){room.slots[i]=dragCode;break;}}
+  }
+  dragCode=null;
+  renderRoomLayout();
+}
+
+function removePerson(rnum,si){
+  const r=rooms.find(x=>x.number===rnum);
+  if(r)r.slots[si]=null;
+  renderRoomLayout();
+}
+
+// PREVIEW
+function buildPreview(){
+  const items=[];
+  colorRuleGroups.forEach(g=>g.rules.forEach(r=>{if(r.value)items.push({label:`${g.col}="${r.value}"${r.alias?' → '+r.alias:''}`,color:r.color});}));
+  document.getElementById('legend-area').innerHTML=items.length
+    ?items.map(l=>`<div class="tag" style="background:${l.color}1a;color:${l.color};border:1px solid ${l.color}44;"><div class="dot8" style="background:${l.color}"></div>${l.label}</div>`).join('')
+    :'<span style="color:var(--muted);font-size:13px;">ไม่มีกฎสี</span>';
+
+  let html='<table><thead><tr><th>ห้อง</th><th>ประเภท</th><th>รายชื่อ</th><th>สี</th></tr></thead><tbody>';
+  const occupied=rooms.filter(r=>r.slots.some(Boolean));
+  if(!occupied.length){html+='<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">ยังไม่มีการจัดห้อง</td></tr>';}
+  occupied.forEach(r=>{
+    const occ=r.slots.filter(Boolean);
+    occ.forEach((code,i)=>{
+      const row=rawData.find(x=>String(x[labelCol]??'').trim()===code);
+      const matches=row?getMatches(row):[];
+      const color=matches.length?matches[0].color:null;
+      const label=row?getLabel(row):code;
+      html+=`<tr style="${color?`background:${color}0e;`:''}">
+        ${i===0?`<td rowspan="${occ.length}" style="vertical-align:middle;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;">${r.number}</td><td rowspan="${occ.length}" style="vertical-align:middle;">${`${r.capacity||2} คน`}</td>`:''}
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="tag" style="${color?`background:${color}1a;color:${color};border:1px solid ${color}44;`:'background:var(--s2);border:1px solid var(--border);'}">${label}</span>
+            ${colorTags(matches)}
+          </div>
+        </td>
+        <td style="white-space:nowrap;">${colorDots(matches,14)}</td>
+      </tr>`;
+    });
+  });
+  document.getElementById('preview-tbl').innerHTML=html+'</tbody></table>';
+  // Update bottom bar count
+  const bc=document.getElementById('preview-count-bot');
+  if(bc){
+    const occupied=rooms.filter(r=>r.slots.some(Boolean));
+    const totalPpl=occupied.reduce((s,r)=>s+r.slots.filter(Boolean).length,0);
+    bc.textContent=`${occupied.length} ห้อง · ${totalPpl} คน`;
+  }
+}
+
+// EXPORT
+// ── Export state ──
+let wordLayout = 'pair';
+
+// ══════════ EXPORT STATE ══════════
+let expLayout='pair', expFmt='excel';
+
+function showExport(){
+  document.getElementById('exp-overlay').classList.add('show');
+  document.getElementById('orient-wrap').style.display='none';
+  // Auto-render preview immediately
+  setTimeout(renderExpPreview, 50);
+}
+function closeExport(){document.getElementById('exp-overlay').classList.remove('show');}
+
+function setFmtTab(t){
+  expFmt=t;
+  ['excel','csv','pdf','img'].forEach(x=>{
+    const el=document.getElementById('ftab-'+x);
+    if(el)el.classList.toggle('active',x===t);
+  });
+  document.getElementById('orient-wrap').style.display=(t==='pdf'||t==='img')?'flex':'none';
+  updateDlBtn();
+}
+function setLayout(l){
+  expLayout=l;
+  document.querySelectorAll('.layout-card').forEach(c=>c.classList.toggle('active-layout',c.dataset.l===l));
+  renderExpPreview();
+}
+function updateDlBtn(){
+  const labels={excel:'⬇ Excel (.xlsx)',csv:'⬇ CSV',pdf:'🖨 Print/PDF',img:'🖼 บันทึกรูป'};
+  const el=document.getElementById('exp-dl-btn');
+  if(el)el.textContent=labels[expFmt]||'⬇ ดาวน์โหลด';
+  const copyBtn=document.getElementById('exp-copy-btn');
+  if(copyBtn)copyBtn.style.display=(expFmt==='img')?'inline-flex':'none';
+}
+
+// ══════════ LIVE HTML PREVIEW ══════════
+function isDark(hex){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return(.299*r+.587*g+.114*b)<155;}
+
+function personCell(row,bold){
+  if(!row)return{bg:'',fg:'#111'};
+  const c=getColor(row);
+  if(!c)return{bg:'',fg:'#111'};
+  return{bg:c,fg:isDark(c)?'#fff':'#111'};
+}
+
+function dotTags(row){
+  if(!row)return'';
+  return getMatches(row).map(m=>`<span style="display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:10px;font-size:10px;background:${m.color}22;color:${m.color};border:1px solid ${m.color}55;">${m.alias}</span>`).join(' ');
+}
+
+function renderExpPreview(){
+  const wrap=document.getElementById('exp-preview-wrap');
+  if(!wrap)return;
+  // Show spinner while building
+  wrap.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100px;color:var(--muted);font-size:13px;gap:8px;background:#fff;"><div style="width:16px;height:16px;border:2px solid #dde;border-top-color:#5b8dee;border-radius:50%;animation:spin .7s linear infinite;"></div>กำลังสร้าง preview...</div>';
+  const showColor=document.getElementById('wopt-color')?.checked??true;
+  const showNum  =document.getElementById('wopt-num')?.checked??true;
+  const showRemark=document.getElementById('wopt-remark')?.checked??false;
+  const title=document.getElementById('wopt-title')?.value||'ตารางจัดห้องพัก';
+
+  let html=`<div class="preview-title">${title}</div>`;
+
+  if(expLayout==='pair'){
+    // Build column headers from displayFmt (one col per selected field)
+    const pairCols=displayFmt.length?displayFmt:[labelCol];
+    html+='<table><thead><tr>';
+    if(showNum)html+='<th style="width:32px;font-size:10px;">#</th>';
+    // Person A columns
+    pairCols.forEach((h,ci)=>html+=`<th style="min-width:80px;">${h}</th>`);
+    html+='<th style="min-width:60px;">กลุ่ม</th>';
+    html+='<th style="width:6px;background:#1e2535;border:none;padding:0;"></th>';
+    // Person B columns
+    pairCols.forEach(h=>html+=`<th style="min-width:80px;">${h}</th>`);
+    html+='<th style="min-width:60px;">กลุ่ม</th>';
+    if(showRemark)html+='<th>หมายเหตุ</th>';
+    html+='</tr></thead><tbody>';
+    let ri=0;
+    rooms.forEach(room=>{
+      const occ=room.slots.filter(Boolean);if(!occ.length)return;
+      const pad=[...occ,...Array(Math.max(0,room.capacity-occ.length)).fill(null)];
+      for(let c=0;c<pad.length;c+=2){
+        const cA=pad[c],cB=pad[c+1]||null;
+        const rA=cA?rawData.find(r=>String(r[labelCol]??'').trim()===cA):null;
+        const rB=cB?rawData.find(r=>String(r[labelCol]??'').trim()===cB):null;
+        const pA=showColor?personCell(rA,false):{bg:'',fg:'#111'};
+        const pB=showColor?personCell(rB,false):{bg:'',fg:'#111'};
+        html+='<tr>';
+        if(showNum)html+=`<td style="text-align:center;color:#aaa;font-size:10px;">${++ri}</td>`;
+        pairCols.forEach((h,ci)=>html+=`<td style="background:${pA.bg};color:${pA.fg};${ci===0?'font-weight:700;':''}">${rA?String(rA[h]??''):''}</td>`);
+        html+=`<td style="background:${pA.bg};color:${pA.fg};">${dotTags(rA)}</td>`;
+        html+=`<td style="background:#1e2535;border:none;padding:2px;"></td>`;
+        pairCols.forEach((h,ci)=>html+=`<td style="background:${pB.bg};color:${pB.fg};${ci===0?'font-weight:700;':''}">${rB?String(rB[h]??''):''}</td>`);
+        html+=`<td style="background:${pB.bg};color:${pB.fg};">${dotTags(rB)}</td>`;
+        if(showRemark)html+='<td></td>';
+        html+='</tr>';
+      }
+    });
+    html+='</tbody></table>';
+  }
+
+  else if(expLayout==='single'){
+    const ctr={};rooms.forEach(r=>r.slots.filter(Boolean).forEach(code=>{ctr[code]=r.number;}));
+    const sCols=displayFmt.length?displayFmt:[labelCol];
+    html+='<table><thead><tr>';
+    if(showNum)html+='<th style="width:32px;font-size:10px;">#</th>';
+    html+='<th style="width:55px;">ห้อง</th>';
+    sCols.forEach(h=>html+=`<th>${h}</th>`);
+    html+='<th style="width:70px;">กลุ่ม</th>';
+    if(showRemark)html+='<th>หมายเหตุ</th>';
+    html+='</tr></thead><tbody>';let ri=0;
+    rawData.forEach(row=>{
+      const code=String(row[labelCol]??'').trim();if(!code)return;
+      const rm=ctr[code]||'—';const p=showColor?personCell(row,false):{bg:'',fg:'#111'};
+      html+=`<tr>`;
+      if(showNum)html+=`<td style="text-align:center;color:#aaa;font-size:10px;">${++ri}</td>`;
+      html+=`<td style="background:${p.bg};color:${p.fg};text-align:center;font-weight:700;">${rm}</td>`;
+      sCols.forEach((h,ci)=>html+=`<td style="background:${p.bg};color:${p.fg};${ci===0?'font-weight:700;':''}">${String(row[h]??'')}</td>`);
+      html+=`<td style="background:${p.bg};color:${p.fg};">${dotTags(row)}</td>`;
+      if(showRemark)html+=`<td></td>`;html+=`</tr>`;
+    });html+='</tbody></table>';
+  }
+
+  else if(expLayout==='room'){
+    const rCols=displayFmt.length?displayFmt:[labelCol];
+    html+='<table><thead><tr>';
+    if(showNum)html+='<th style="width:32px;font-size:10px;">#</th>';
+    rCols.forEach(h=>html+=`<th>${h}</th>`);
+    html+='<th style="width:70px;">กลุ่ม</th>';
+    if(showRemark)html+='<th>หมายเหตุ</th>';
+    html+='</tr></thead>';
+    rooms.forEach(room=>{
+      const occ=room.slots.filter(Boolean);if(!occ.length)return;
+      const nc=(showNum?1:0)+rCols.length+1+(showRemark?1:0);
+      html+=`<tbody><tr><td colspan="${nc}" style="background:#2a3350;color:#5b8dee;font-weight:700;padding:6px 10px;font-size:12px;">ห้อง ${room.number} · ${room.capacity||2} คน</td></tr>`;
+      occ.forEach((code,si)=>{
+        const row=rawData.find(r=>String(r[labelCol]??'').trim()===code)||{};
+        const p=showColor?personCell(row,false):{bg:'',fg:'#111'};
+        html+=`<tr>`;
+        if(showNum)html+=`<td style="text-align:center;color:#aaa;font-size:10px;">${si+1}</td>`;
+        rCols.forEach((h,ci)=>html+=`<td style="background:${p.bg};color:${p.fg};${ci===0?'font-weight:700;':''}">${String(row[h]??'')}</td>`);
+        html+=`<td style="background:${p.bg};color:${p.fg};">${dotTags(row)}</td>`;
+        if(showRemark)html+=`<td></td>`;html+=`</tr>`;
+      });html+='</tbody>';
+    });html+='</table>';
+  }
+
+  else if(expLayout==='group'){
+    const gCols=displayFmt.length?displayFmt:[labelCol];
+    const groups=new Map();const noGroup=[];
+    const ctr={};rooms.forEach(r=>r.slots.filter(Boolean).forEach(code=>{ctr[code]=r.number;}));
+    rawData.forEach(row=>{const code=String(row[labelCol]??'').trim();if(!code)return;const m=getMatches(row);if(!m.length){noGroup.push(code);return;}const key=m.map(x=>x.alias).join('+');if(!groups.has(key))groups.set(key,{codes:[],color:m[0].color});groups.get(key).codes.push(code);});
+    if(noGroup.length)groups.set('ไม่ระบุกลุ่ม',{codes:noGroup,color:null});
+    html+='<table><thead><tr>';
+    if(showNum)html+='<th style="width:32px;font-size:10px;">#</th>';
+    gCols.forEach(h=>html+=`<th>${h}</th>`);
+    html+='<th style="width:55px;">ห้อง</th><th style="width:70px;">กลุ่ม</th>';
+    if(showRemark)html+='<th>หมายเหตุ</th>';
+    html+='</tr></thead>';let ri=0;
+    groups.forEach(({codes,color},gLabel)=>{
+      const gc=color||'#2a3350';const dark=isDark(gc);
+      const nc=(showNum?1:0)+gCols.length+2+(showRemark?1:0);
+      html+=`<tbody><tr><td colspan="${nc}" style="background:${gc};color:${dark?'#fff':'#111'};font-weight:700;padding:6px 10px;">${gLabel} · ${codes.length} คน</td></tr>`;
+      codes.forEach(code=>{
+        const row=rawData.find(r=>String(r[labelCol]??'').trim()===code)||{};
+        const p=showColor?personCell(row,false):{bg:'',fg:'#111'};
+        html+=`<tr>`;
+        if(showNum)html+=`<td style="text-align:center;color:#aaa;font-size:10px;">${++ri}</td>`;
+        gCols.forEach((h,ci)=>html+=`<td style="background:${p.bg};color:${p.fg};${ci===0?'font-weight:700;':''}">${String(row[h]??'')}</td>`);
+        html+=`<td style="background:${p.bg};color:${p.fg};text-align:center;">${ctr[code]||'—'}</td>`;
+        html+=`<td style="background:${p.bg};color:${p.fg};">${dotTags(row)}</td>`;
+        if(showRemark)html+=`<td></td>`;html+=`</tr>`;
+      });html+='</tbody>';
+    });html+='</table>';
+  }
+
+  wrap.innerHTML=html;
+  updateDlBtn();
+}
+
+// ══════════ DOWNLOAD DISPATCHER ══════════
+
+function exportExcelStyled(layout){
+  const wb=XLSX.utils.book_new();
+  const showColor=document.getElementById('wopt-color')?.checked??true;
+  const showNum=document.getElementById('wopt-num')?.checked??true;
+  const showRemark=document.getElementById('wopt-remark')?.checked??false;
+  const title=document.getElementById('wopt-title')?.value||'ตารางจัดห้องพัก';
+  const dispCols=[labelCol,...selectedCols.filter(c=>c!==labelCol)];
+
+  function buildSheet(aoa,cols){
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=cols;
+    ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:cols.length-1}}];
+    if(ws['A1'])ws['A1'].s={font:{bold:true,sz:18,name:'Angsana New',color:{rgb:'FF2A3350'}},alignment:{horizontal:'center',vertical:'center'}};
+    return ws;
+  }
+
+  if(layout==='pair'){
+    const pairCols=displayFmt.length?displayFmt:[labelCol];
+    const hdr=[];if(showNum)hdr.push('#');
+    pairCols.forEach(h=>hdr.push('คน1·'+h));hdr.push('กลุ่ม1');
+    pairCols.forEach(h=>hdr.push('คน2·'+h));hdr.push('กลุ่ม2');
+    if(showRemark)hdr.push('หมายเหตุ');
+    const aoa=[[title],[],hdr];
+    rooms.forEach(room=>{const occ=room.slots.filter(Boolean);if(!occ.length)return;const pad=[...occ,...Array(Math.max(0,room.capacity-occ.length)).fill(null)];for(let c=0;c<pad.length;c+=2){const rA=pad[c]?rawData.find(r=>String(r[labelCol]??'').trim()===pad[c]):null;const rB=pad[c+1]?rawData.find(r=>String(r[labelCol]??'').trim()===pad[c+1]):null;const row=[];if(showNum)row.push(aoa.length-2);pairCols.forEach(h=>row.push(rA?String(rA[h]??''):''));row.push(rA?getMatches(rA).map(m=>m.alias).join('+'):'');pairCols.forEach(h=>row.push(rB?String(rB[h]??''):''));row.push(rB?getMatches(rB).map(m=>m.alias).join('+'):'');if(showRemark)row.push('');aoa.push(row);}});
+    const cols=showNum?[{wch:5}]:[];pairCols.forEach(h=>cols.push({wch:Math.max(h.length+2,16)}));cols.push({wch:14});pairCols.forEach(h=>cols.push({wch:Math.max(h.length+2,16)}));cols.push({wch:14});if(showRemark)cols.push({wch:20});
+    const ws=buildSheet(aoa,cols);
+    for(let c=0;c<cols.length;c++)styleHdrCell(ws,colLetter(c)+'3');
+    if(showColor){let dr=3;rooms.forEach(room=>{const occ=room.slots.filter(Boolean);if(!occ.length)return;const pad=[...occ,...Array(Math.max(0,room.capacity-occ.length)).fill(null)];for(let c=0;c<pad.length;c+=2){const rA=pad[c]?rawData.find(r=>String(r[labelCol]??'').trim()===pad[c]):null;const rB=pad[c+1]?rawData.find(r=>String(r[labelCol]??'').trim()===pad[c+1]):null;const cA=rA?getColor(rA):null,cB=rB?getColor(rB):null;let cc=0;if(showNum){styleCell(ws,colLetter(cc)+(dr+1),null,false);cc++;}pairCols.forEach((_,pi)=>{styleCell(ws,colLetter(cc)+(dr+1),cA,pi===0);cc++;});styleCell(ws,colLetter(cc)+(dr+1),cA,false);cc++;pairCols.forEach((_,pi)=>{styleCell(ws,colLetter(cc)+(dr+1),cB,pi===0);cc++;});styleCell(ws,colLetter(cc)+(dr+1),cB,false);if(showRemark)styleCell(ws,colLetter(cc)+(dr+1),null,false);dr++;}});}
+    XLSX.utils.book_append_sheet(wb,ws,'คู่ห้อง');
+  }
+  else if(layout==='single'){
+    const sCols=displayFmt.length?displayFmt:[labelCol];
+    const ctr={};rooms.forEach(r=>r.slots.filter(Boolean).forEach(code=>{ctr[code]=r.number;}));
+    const hdr=[];if(showNum)hdr.push('#');hdr.push('ห้อง',...sCols,'กลุ่ม');if(showRemark)hdr.push('หมายเหตุ');
+    const aoa=[[title],[],hdr];
+    rawData.forEach(row=>{const code=String(row[labelCol]??'').trim();const r2=[];if(showNum)r2.push(aoa.length-2);r2.push(ctr[code]||'—',...sCols.map(h=>String(row[h]??'')),getMatches(row).map(m=>m.alias).join('+'));if(showRemark)r2.push('');aoa.push(r2);});
+    const cols=showNum?[{wch:5},{wch:8}]:[{wch:8}];sCols.forEach(h=>cols.push({wch:Math.max(h.length+2,18)}));cols.push({wch:14});if(showRemark)cols.push({wch:20});
+    const ws=buildSheet(aoa,cols);for(let cc=0;cc<cols.length;cc++)styleHdrCell(ws,colLetter(cc)+'3');
+    if(showColor){rawData.forEach((row,di)=>{const col=getColor(row);if(!col)return;for(let cc=0;cc<cols.length;cc++)styleCell(ws,colLetter(cc)+(di+4),col,cc===(showNum?2:1));});}
+    XLSX.utils.book_append_sheet(wb,ws,'รายชื่อ');
+  }
+  else if(layout==='room'){
+    const rCols=displayFmt.length?displayFmt:[labelCol];
+    const hdr=[];if(showNum)hdr.push('#');rCols.forEach(h=>hdr.push(h));hdr.push('กลุ่ม');if(showRemark)hdr.push('หมายเหตุ');
+    const aoa=[[title],[],hdr];
+    rooms.forEach(room=>{const occ=room.slots.filter(Boolean);if(!occ.length)return;const nc=hdr.length;aoa.push([`ห้อง ${room.number} · ${room.capacity||2} คน`,...Array(nc-1).fill('')]);occ.forEach((code,si)=>{const row=rawData.find(r=>String(r[labelCol]??'').trim()===code)||{};const r2=[];if(showNum)r2.push(si+1);rCols.forEach(h=>r2.push(String(row[h]??'')));r2.push(getMatches(row).map(m=>m.alias).join('+'));if(showRemark)r2.push('');aoa.push(r2);});aoa.push([]);});
+    const cols=showNum?[{wch:5}]:[];rCols.forEach(h=>cols.push({wch:Math.max(h.length+2,18)}));cols.push({wch:14});if(showRemark)cols.push({wch:20});
+    const ws=buildSheet(aoa,cols);for(let cc=0;cc<cols.length;cc++)styleHdrCell(ws,colLetter(cc)+'3');
+    let r=3;rooms.forEach(room=>{const occ=room.slots.filter(Boolean);if(!occ.length)return;const nc=cols.length;for(let cc=0;cc<nc;cc++)styleSectionCell(ws,colLetter(cc)+(r+1),null);r++;if(showColor){occ.forEach(code=>{const row=rawData.find(x=>String(x[labelCol]??'').trim()===code)||{};const col=getColor(row);for(let cc=0;cc<nc;cc++)styleCell(ws,colLetter(cc)+(r+1),col,cc===(showNum?1:0));r++;});}else{r+=occ.length;}r++;});
+    XLSX.utils.book_append_sheet(wb,ws,'ห้อง');
+  }
+  else if(layout==='group'){
+    const gCols=displayFmt.length?displayFmt:[labelCol];
+    const groups=new Map();const noGroup=[];const ctr={};rooms.forEach(r=>r.slots.filter(Boolean).forEach(code=>{ctr[code]=r.number;}));
+    rawData.forEach(row=>{const code=String(row[labelCol]??'').trim();if(!code)return;const m=getMatches(row);if(!m.length){noGroup.push(code);return;}const key=m.map(x=>x.alias).join('+');if(!groups.has(key))groups.set(key,{codes:[],color:m[0].color});groups.get(key).codes.push(code);});
+    if(noGroup.length)groups.set('ไม่ระบุกลุ่ม',{codes:noGroup,color:null});
+    const hdr=[];if(showNum)hdr.push('#');gCols.forEach(h=>hdr.push(h));hdr.push('ห้อง','กลุ่ม');if(showRemark)hdr.push('หมายเหตุ');
+    const aoa=[[title],[],hdr];let rn=1;
+    groups.forEach(({codes,color},gLabel)=>{const nc=hdr.length;aoa.push([`${gLabel} · ${codes.length} คน`,...Array(nc-1).fill('')]);codes.forEach(code=>{const row=rawData.find(r=>String(r[labelCol]??'').trim()===code)||{};const r2=[];if(showNum)r2.push(rn++);gCols.forEach(h=>r2.push(String(row[h]??'')));r2.push(ctr[code]||'—',getMatches(row).map(m=>m.alias).join('+'));if(showRemark)r2.push('');aoa.push(r2);});aoa.push([]);});
+    const cols=showNum?[{wch:5}]:[];gCols.forEach(h=>cols.push({wch:Math.max(h.length+2,18)}));cols.push({wch:10},{wch:14});if(showRemark)cols.push({wch:20});
+    const ws=buildSheet(aoa,cols);for(let cc=0;cc<cols.length;cc++)styleHdrCell(ws,colLetter(cc)+'3');
+    let r=3;groups.forEach(({codes,color})=>{const nc=cols.length;for(let cc=0;cc<nc;cc++)styleSectionCell(ws,colLetter(cc)+(r+1),color);r++;if(showColor){codes.forEach(code=>{const row=rawData.find(x=>String(x[labelCol]??'').trim()===code)||{};const col=getColor(row);for(let cc=0;cc<nc;cc++)styleCell(ws,colLetter(cc)+(r+1),col,cc===(showNum?1:0));r++;});}else{r+=codes.length;}r++;});
+    XLSX.utils.book_append_sheet(wb,ws,'กลุ่ม');
+  }
+
+  const leg=[['คอลัมน์','ค่า','ป้าย','สี']];colorRuleGroups.forEach(g=>g.rules.forEach(r=>{if(r.value)leg.push([g.col,r.value,r.alias||r.value,r.color]);}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(leg),'Legend');
+  XLSX.writeFile(wb,'room-assignment.xlsx',{cellStyles:true,bookSST:false});
+  closeExport();
+}
+
+// ══════════ CSV ══════════
+
+function exportCSV(layout){
+  const showNum=document.getElementById('wopt-num')?.checked??true;
+  const showRemark=document.getElementById('wopt-remark')?.checked??false;
+  const ctr={};rooms.forEach(r=>r.slots.filter(Boolean).forEach(c=>{ctr[c]=r.number;}));
+  const rows=[];
+  const hdr=[];if(showNum)hdr.push('#');
+  if(layout==='pair'){hdr.push('คนที่1','กลุ่มที่1','คนที่2','กลุ่มที่2');if(showRemark)hdr.push('หมายเหตุ');rows.push(hdr);rooms.forEach(room=>{const occ=room.slots.filter(Boolean);if(!occ.length)return;const pad=[...occ,...Array(Math.max(0,room.capacity-occ.length)).fill(null)];for(let c=0;c<pad.length;c+=2){const rA=pad[c]?rawData.find(r=>String(r[labelCol]??'').trim()===pad[c]):null;const rB=pad[c+1]?rawData.find(r=>String(r[labelCol]??'').trim()===pad[c+1]):null;const row=[];if(showNum)row.push(rows.length);row.push(rA?getLabel(rA):'',rA?getMatches(rA).map(m=>m.alias).join('+'):'',rB?getLabel(rB):'',rB?getMatches(rB).map(m=>m.alias).join('+'):'');if(showRemark)row.push('');rows.push(row);}});}
+  else{hdr.push('ห้อง',...[labelCol,...selectedCols.filter(c=>c!==labelCol)],'กลุ่ม');if(showRemark)hdr.push('หมายเหตุ');rows.push(hdr);rawData.forEach(row=>{const code=String(row[labelCol]??'').trim();const r=[];if(showNum)r.push(rows.length);r.push(ctr[code]||'—',...[labelCol,...selectedCols.filter(c=>c!==labelCol)].map(c=>row[c]??''),getMatches(row).map(m=>m.alias).join('+'));if(showRemark)r.push('');rows.push(r);});}
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='room-assignment.csv';a.click();
+  closeExport();
+}
+
+function doDownload(){
+  if(expFmt==='excel')exportExcelStyled(expLayout);
+  else if(expFmt==='csv')exportCSV(expLayout);
+  else if(expFmt==='pdf')printLayout();
+  else if(expFmt==='img')captureImage();
+}
+
+function toggleLandscape(on){
+  // Rotate preview visually so user sees what landscape looks like
+  const wrap = document.getElementById('exp-preview-wrap');
+  if(wrap){
+    wrap.style.maxHeight = on ? '220px' : '380px';
+    // Re-render with note about orientation
+    renderExpPreview();
+  }
+  showToast(on ? '🖨 แนวนอน — จะใช้ตอน Print/PDF เท่านั้น' : '📄 แนวตั้งปกติ', 'var(--muted)');
+}
+
+function copyPreviewImage(){
+  const wrap = document.getElementById('exp-preview-wrap');
+  if(!wrap || !wrap.innerHTML.trim()){
+    showToast('กดดู Preview ก่อนนะครับ','var(--orange)');
+    return;
+  }
+  openImgModal();
+}
+
+
+// ── Image Modal (proper capture, preview, copy, save) ──
+
+
+async function copyCanvasImg(){
+  if(!window._ssCanvas){ showToast('ยังไม่มีภาพ','var(--orange)'); return; }
+  const btn = document.getElementById('img-copy-btn');
+  try{
+    await new Promise((res, rej) => window._ssCanvas.toBlob(async blob => {
+      try{
+        await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+        res();
+      } catch(e){ rej(e); }
+    }));
+    btn.textContent = '✅ คัดลอกแล้ว!';
+    setTimeout(() => btn.textContent = '📋 คัดลอก', 2500);
+    showToast('คัดลอกแล้ว — แปะ LINE ได้เลย ✓','var(--green)');
+  } catch(e){
+    btn.textContent = '📋 คัดลอก';
+    showToast('clipboard ไม่รองรับ — ใช้คลิกขวาที่รูปแทนครับ','var(--orange)');
+  }
+}
+
+
+
+// ══════════ PRINT / PDF ══════════
+function printLayout(){
+  const landscape = document.getElementById('wopt-landscape')?.checked ?? false;
+  const title = document.getElementById('wopt-title')?.value || 'ตารางจัดห้องพัก';
+  const previewEl = document.getElementById('exp-preview-wrap');
+  if(!previewEl || !previewEl.innerHTML.trim()){
+    showToast('กด Preview ก่อนนะครับ','var(--orange)'); return;
+  }
+  const pageStyle = `@page{size:A4 ${landscape?'landscape':'portrait'};margin:15mm 12mm;}
+    *{box-sizing:border-box;}
+    body{font-family:'Angsana New','Sarabun',sans-serif;font-size:14pt;color:#111;margin:0;padding:0;}
+    table{width:100%;border-collapse:collapse;}
+    th,td{border:1px solid #ccc;padding:5px 8px;vertical-align:middle;}
+    th{background:#2a3350;color:#fff;font-size:12pt;}
+    .preview-title{text-align:center;font-size:18pt;font-weight:bold;padding:10px;border-bottom:2px solid #2a3350;margin-bottom:12px;}
+    .section-hdr td{background:#2a3350;color:#fff;font-weight:bold;}
+    @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}`;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title}</title><style>${pageStyle}</style></head><body>${previewEl.innerHTML}</body></html>`;
+
+  // Try window.open first, fall back to blob URL if popup blocked
+  try {
+    const win = window.open('','_blank');
+    if(win && win.document){
+      win.document.write(html);
+      win.document.close();
+      setTimeout(()=>win.print(), 500);
+      return;
+    }
+  } catch(e){}
+
+  // Fallback: create blob URL and open it
+  const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  showToast('เปิดแท็บใหม่แล้ว — กด Ctrl+P เพื่อพิมพ์','var(--muted)');
+}
+
+// ══════════ CAPTURE IMAGE (full-height, no clipping) ══════════
+function captureImage(){
+  closeExport();
+  setTimeout(openImgModal, 200);
+}
+
+function openImgModal(){
+  const wrap = document.getElementById('exp-preview-wrap');
+  if(!wrap || !wrap.innerHTML.trim()){
+    showToast('กด Export แล้วเลือก layout ก่อนนะครับ','var(--orange)');
+    return;
+  }
+  const title = document.getElementById('wopt-title')?.value || 'ตารางจัดห้องพัก';
+  const modal = document.getElementById('img-modal');
+  const imgEl = document.getElementById('img-modal-img');
+  const hint  = document.getElementById('img-modal-hint');
+  imgEl.src = '';
+  hint.textContent = '⏳ กำลังสร้างภาพ...';
+  document.getElementById('img-copy-btn').textContent = '📋 คัดลอก';
+  modal.classList.add('show');
+
+  // Render a CLONE outside any overflow container so nothing clips
+  const clone = wrap.cloneNode(true);
+  const cloneW = Math.max(wrap.scrollWidth, 900);
+  clone.style.cssText = [
+    'position:fixed',
+    'top:0',
+    'left:-' + (cloneW + 100) + 'px',  // off-screen left, fully visible
+    'z-index:9999',
+    'background:#ffffff',
+    'padding:20px',
+    'width:' + cloneW + 'px',
+    'height:auto',
+    'overflow:visible',
+    'max-height:none',
+    'max-width:none',
+    'visibility:visible',
+    'opacity:1',
+    'pointer-events:none',
+    'box-shadow:none'
+  ].join(';');
+  document.body.appendChild(clone);
+
+  async function doRender(){
+    // Wait a tick for clone to render fully
+    await new Promise(r => setTimeout(r, 80));
+    html2canvas(clone, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      scrollX: 0,
+      scrollY: 0,
+      x: 0,
+      y: 0,
+      width: clone.scrollWidth,
+      height: clone.scrollHeight,
+      windowWidth: document.documentElement.scrollWidth,
+    }).then(canvas => {
+      document.body.removeChild(clone);
+      window._ssCanvas = canvas;
+      imgEl.src = canvas.toDataURL('image/png');
+      hint.textContent = '💻 คอม: คลิกขวาที่รูป → Copy image → แปะ LINE  |  📱 มือถือ: กดค้างที่รูป → คัดลอกรูปภาพ';
+    }).catch(err => {
+      document.body.removeChild(clone);
+      hint.textContent = '❌ สร้างภาพไม่สำเร็จ: ' + err.message;
+    });
+  }
+
+  if(typeof html2canvas !== 'undefined'){ doRender(); }
+  else {
+    hint.textContent = '⏳ กำลังโหลด library...';
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload = doRender;
+    s.onerror = () => { hint.textContent = '❌ โหลด library ไม่สำเร็จ — ลอง Export → Print แทน'; };
+    document.head.appendChild(s);
+  }
+}
+
+function closeImgModal(){
+  document.getElementById('img-modal').classList.remove('show');
+}
+
+
+function saveCanvasImg(){
+  if(!window._ssCanvas){ showToast('ยังไม่มีภาพ','var(--orange)'); return; }
+  const title = document.getElementById('wopt-title')?.value || 'room';
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+  const a = document.createElement('a');
+  a.href = window._ssCanvas.toDataURL('image/png');
+  a.download = (title || 'room').replace(/[^a-zA-Z0-9ก-๙]+/g,'_') + '_' + stamp + '.png';
+  a.click();
+  showToast('💾 บันทึกไฟล์แล้ว','var(--green)');
+}
+
+// ══════════ LANDSCAPE PREVIEW ══════════
+// Landscape just tells print/export orientation; preview scrolls horizontally — no JS needed
+
+
+function doExport(mode){exportExcelStyled(mode==='rooms'?'room':mode==='people'?'single':'pair');}
+
+function showToast(msg,color='var(--green)'){
+  const t=document.getElementById('save-toast');
+  if(!t)return;
+  t.textContent=msg;t.style.color=color;t.style.display='block';
+  setTimeout(()=>{t.style.display='none';},3000);
+}
+
+// ══════════ SAVE / LOAD SESSION ══════════
+function getSessionData(){
+  return JSON.stringify({
+    rawData, headers, labelCol, selectedCols, displayFmt,
+    colorRuleGroups, rooms,
+    savedAt: new Date().toLocaleString('th-TH')
+  });
+}
+
+function saveSession(){
+  try{
+    const data=getSessionData();
+    localStorage.setItem('roommaster_session', data);
+    // Also offer file download as backup
+    const blob=new Blob([data],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='room-session-'+new Date().toISOString().slice(0,10)+'.json';
+    a.click();
+    showToast('บันทึกแล้ว ✓ (ไฟล์ .json + browser)','var(--green)');
+  }catch(e){
+    showToast('บันทึกไม่สำเร็จ: '+e.message,'var(--red)');
+  }
+}
+
+function loadSession(){
+  // Try file picker first, fallback to localStorage
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept='.json';
+  input.onchange=e=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        applySession(JSON.parse(ev.target.result));
+        showToast('โหลดไฟล์สำเร็จ ✓','var(--green)');
+      }catch(err){
+        showToast('ไฟล์ไม่ถูกต้อง: '+err.message,'var(--red)');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function loadFromBrowser(){
+  try{
+    const raw=localStorage.getItem('roommaster_session');
+    if(!raw){showToast('ไม่มีข้อมูลใน browser cache','var(--orange)');return;}
+    applySession(JSON.parse(raw));
+    showToast('โหลดจาก browser cache สำเร็จ ✓','var(--green)');
+  }catch(e){
+    showToast('โหลดไม่สำเร็จ: '+e.message,'var(--red)');
+  }
+}
+
+function applySession(data){
+  if(!data||!data.rawData||!data.headers) throw new Error('ข้อมูลไม่สมบูรณ์');
+  rawData=data.rawData||[];
+  headers=data.headers||[];
+  labelCol=data.labelCol||headers[0]||'';
+  selectedCols=data.selectedCols||[...headers];
+  displayFmt=data.displayFmt||[headers[0]||''];
+  colorRuleGroups=data.colorRuleGroups||[];
+  rooms=(data.rooms||[]).map(r=>({
+    number:r.number,
+    capacity:r.capacity||r.capacity||2,
+    slots:r.slots||[]
+  }));
+  // Determine which step to go to
+  if(rooms.length) goStep(4);
+  else if(colorRuleGroups.length) goStep(3);
+  else goStep(2);
+}
+
+// Auto-save to localStorage whenever rooms change (silently)
+function autoSave(){
+  try{
+    if(rawData.length) localStorage.setItem('roommaster_autosave', getSessionData());
+  }catch(e){}
+}
+
+// ══════════ AUTO-PAIR ══════════
+let apRoomSize = 2;
+let apCond = 'same'; // 'same' | 'diff' | 'any'
+let apFilterVals = new Set(); // empty = all
+
+function showAutoPair(){
+  const sel = document.getElementById('ap-col');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">— ไม่ใช้เงื่อนไข (ตามลำดับ) —</option>'
+    + headers.map(h=>`<option>${h}</option>`).join('');
+  // Default to first color rule column
+  if(colorRuleGroups.length) sel.value = colorRuleGroups[0].col;
+  apRoomSize = 2;
+  apCond = 'same';
+  apFilterVals = new Set();
+  setApRoomSize(2);
+  updateApUI();
+  document.getElementById('autopair-modal').classList.add('show');
+}
+
+function closeAutoPair(){
+  document.getElementById('autopair-modal').classList.remove('show');
+}
+
+function setApRoomSize(n){
+  apRoomSize = n||2;
+  document.querySelectorAll('#ap-roomsize-btns .ap-mode-btn').forEach(btn=>{
+    btn.classList.toggle('active', parseInt(btn.dataset.n)===apRoomSize);
+  });
+  updateApPreview();
+}
+
+function setApCond(cond){
+  apCond = cond;
+  ['same','diff','any'].forEach(x=>{
+    document.getElementById('apcond-'+x)?.classList.toggle('active', x===cond);
+  });
+  document.getElementById('ap-val-filter-wrap').style.display =
+    cond!=='any' ? 'block' : 'none';
+  updateApPreview();
+}
+
+function updateApUI(){
+  const col = document.getElementById('ap-col')?.value;
+  const condWrap = document.getElementById('ap-cond-wrap');
+  const prefixInput = document.getElementById('ap-prefix');
+  const naming = document.querySelector('input[name="ap-naming"]:checked')?.value;
+
+  condWrap.style.display = col ? 'block' : 'none';
+  if(prefixInput) prefixInput.style.display = naming==='prefix' ? 'inline-block' : 'none';
+
+  if(col){
+    // Build filter pills
+    const uniq = [...new Set(rawData.map(r=>String(r[col]??'')).filter(Boolean))];
+    apFilterVals = new Set(uniq); // default all selected
+    const wrap = document.getElementById('ap-val-filter');
+    if(wrap){
+      wrap.innerHTML = uniq.map(v=>{
+        const rule = colorRuleGroups.flatMap(g=>g.rules).find(r=>r.value===v);
+        const color = rule?.color || '#6b7a9e';
+        const alias = rule?.alias || v;
+        const cnt = rawData.filter(r=>String(r[col]??'')==v).length;
+        return `<span class="ap-val-chip on" data-val="${v}"
+          style="border-color:${color};background:${color}22;color:${color};"
+          onclick="toggleApFilter('${esc(v)}',this)">${alias} (${cnt})</span>`;
+      }).join('');
+    }
+  }
+  updateApPreview();
+}
+
+function toggleApFilter(v, el){
+  if(apFilterVals.has(v)){ apFilterVals.delete(v); el.classList.remove('on'); el.style.opacity='.4'; }
+  else { apFilterVals.add(v); el.classList.add('on'); el.style.opacity='1'; }
+  updateApPreview();
+}
+
+function updateApPreview(){
+  const col = document.getElementById('ap-col')?.value;
+  const prev = document.getElementById('ap-preview');
+  if(!prev) return;
+  const createRooms = document.getElementById('ap-create-rooms')?.checked ?? true;
+  const clearFirst = document.getElementById('ap-clear')?.checked ?? true;
+
+  // Count people to assign
+  let pool = [...rawData];
+  if(col){ pool = pool.filter(r=>apFilterVals.has(String(r[col]??'').trim())); }
+  if(!clearFirst){
+    const assigned = getAssigned();
+    pool = pool.filter(r=>!assigned.has(String(r[labelCol]??'').trim()));
+  }
+  const totalPeople = pool.length;
+  const roomsNeeded = Math.ceil(totalPeople / apRoomSize);
+
+  let condText = '';
+  if(col && apCond==='same') condText = '· จับคู่คนที่ <strong style="color:var(--accent)">ค่าเหมือนกัน</strong>';
+  if(col && apCond==='diff') condText = '· จับคู่คนที่ <strong style="color:var(--purple)">ค่าต่างกัน</strong>';
+
+  prev.innerHTML = `
+    จะจัด <strong style="color:var(--accent);">${totalPeople}</strong> คน
+    เข้า <strong style="color:var(--green);">${roomsNeeded}</strong> ห้อง (ห้องละ ${apRoomSize} คน) ${condText}
+    ${createRooms ? '<br><span style="color:var(--green);">✓ สร้างห้องใหม่อัตโนมัติ</span>' : '<br><span style="color:var(--orange);">⚠ ใช้เฉพาะห้องที่มีอยู่</span>'}
+  `;
+}
+
+function runAutoPair(){
+  const col = document.getElementById('ap-col')?.value || '';
+  const clearFirst = document.getElementById('ap-clear')?.checked ?? true;
+  const createRooms = document.getElementById('ap-create-rooms')?.checked ?? true;
+  const keepExisting = document.getElementById('ap-keep-existing')?.checked ?? false;
+  const naming = document.querySelector('input[name="ap-naming"]:checked')?.value || 'auto';
+  const prefix = document.getElementById('ap-prefix')?.value || '';
+  const startNum = parseInt(document.getElementById('ap-startnum')?.value) || 101;
+
+  // Build pool of people
+  let pool = rawData.map(r=>String(r[labelCol]??'').trim()).filter(Boolean);
+  if(col){ pool = pool.filter(code=>{
+    const row = rawData.find(r=>String(r[labelCol]??'').trim()===code);
+    return row && apFilterVals.has(String(row[col]??'').trim());
+  });}
+
+  if(clearFirst){
+    if(keepExisting){
+      rooms.forEach(r=>{ r.slots = Array(r.capacity||2).fill(null); });
+    } else {
+      rooms = [];
+    }
+  }
+
+  // Remove already-assigned from pool
+  const assigned = getAssigned();
+  pool = pool.filter(code=>!assigned.has(code));
+
+  if(pool.length===0){ showToast('ไม่มีคนที่ต้องจัด','var(--orange)'); closeAutoPair(); return; }
+
+  // ── Build pairs based on condition ──────────────────────
+  let pairs = []; // array of arrays (each inner = 1 room)
+
+  if(!col || apCond==='any'){
+    // Simple chunking
+    for(let i=0;i<pool.length;i+=apRoomSize){
+      pairs.push(pool.slice(i, i+apRoomSize));
+    }
+  }
+  else if(apCond==='same'){
+    // Group by value, then chunk each group
+    const groups = new Map();
+    pool.forEach(code=>{
+      const row = rawData.find(r=>String(r[labelCol]??'').trim()===code);
+      const val = row ? String(row[col]??'').trim() : '__unknown';
+      if(!groups.has(val)) groups.set(val,[]);
+      groups.get(val).push(code);
+    });
+    groups.forEach(members=>{
+      for(let i=0;i<members.length;i+=apRoomSize){
+        pairs.push(members.slice(i,i+apRoomSize));
+      }
+    });
+  }
+  else if(apCond==='diff'){
+    // Round-robin across groups — each room gets one from each group
+    const groups = new Map();
+    pool.forEach(code=>{
+      const row = rawData.find(r=>String(r[labelCol]??'').trim()===code);
+      const val = row ? String(row[col]??'').trim() : '__unknown';
+      if(!groups.has(val)) groups.set(val,[]);
+      groups.get(val).push(code);
+    });
+    const groupArrays = [...groups.values()];
+    const maxLen = Math.max(...groupArrays.map(a=>a.length));
+    const interleaved = [];
+    for(let i=0;i<maxLen;i++){
+      groupArrays.forEach(arr=>{ if(arr[i]) interleaved.push(arr[i]); });
+    }
+    // Chunk interleaved into rooms of apRoomSize
+    for(let i=0;i<interleaved.length;i+=apRoomSize){
+      pairs.push(interleaved.slice(i,i+apRoomSize));
+    }
+  }
+
+  // ── Create rooms and assign ──────────────────────────────
+  let placed = 0;
+  const existingFreeRooms = rooms.filter(r=>{
+    const free = (r.capacity||2) - r.slots.filter(Boolean).length;
+    return free >= apRoomSize;
+  });
+  let roomCounter = 0;
+
+  // Find the max room number to continue from
+  const existingNums = rooms.map(r=>parseInt(r.number)).filter(n=>!isNaN(n));
+  let nextNum = existingNums.length > 0 ? Math.max(...existingNums)+1 : startNum;
+
+  pairs.forEach(pair=>{
+    let targetRoom = null;
+
+    // Try to find an existing room with enough space
+    if(keepExisting || !createRooms){
+      targetRoom = rooms.find(r=>{
+        const free = (r.capacity||2) - r.slots.filter(Boolean).length;
+        return free >= pair.length;
+      });
+    }
+
+    // Create new room if needed
+    if(!targetRoom && createRooms){
+      const roomNumStr = naming==='prefix'
+        ? prefix + String(nextNum).slice(-2)
+        : String(nextNum);
+      nextNum++;
+      targetRoom = { number: roomNumStr, capacity: apRoomSize, slots: Array(apRoomSize).fill(null) };
+      rooms.push(targetRoom);
+    }
+
+    if(!targetRoom){ return; } // no room available
+
+    // Assign people to room
+    pair.forEach(code=>{
+      const freeIdx = targetRoom.slots.findIndex((s,i)=>i<targetRoom.capacity && !s);
+      if(freeIdx===-1) return;
+      targetRoom.slots[freeIdx] = code;
+      placed++;
+    });
+  });
+
+  closeAutoPair();
+  renderRoomLayout();
+
+  const failed = pool.length - placed;
+  if(failed > 0){
+    showToast(`จัดได้ ${placed} คน · เหลือ ${failed} คนที่ยังไม่มีห้อง ⚠`, 'var(--orange)');
+  } else {
+    showToast(`⚡ จัดเสร็จ ${placed} คน ใน ${pairs.length} ห้อง ✓`, 'var(--green)');
+  }
+}
+
+// ══════════ GOOGLE SHEETS ══════════
+let gsRealtimeTimer=null, gsCurrentSheetName='Sheet1';
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const saved=localStorage.getItem('gs_api_key');
+  const el=document.getElementById('gs-apikey');
+  if(saved&&el)el.value=saved;
+});
+
+function setSrcTab(tab){
+  document.getElementById('src-file-panel').style.display=tab==='file'?'block':'none';
+  document.getElementById('src-gsheet-panel').style.display=tab==='gsheet'?'block':'none';
+  document.getElementById('srctab-file').classList.toggle('active',tab==='file');
+  document.getElementById('srctab-gsheet').classList.toggle('active',tab==='gsheet');
+}
+function extractSheetId(url){const m=url.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);return m?m[1]:null;}
+function onGsUrlInput(url){
+  const status=document.getElementById('gs-url-status');
+  if(!url){if(status)status.textContent='';return;}
+  const id=extractSheetId(url);
+  if(!id){if(status){status.textContent='✗ ไม่พบ Sheet ID';status.style.color='var(--red)';}return;}
+  if(status){status.textContent='✓ Sheet ID: '+id;status.style.color='var(--green)';}
+  fetchGoogleSheet(null,false);
+}
+function parseCSV(text){
+  const rows=[];let row=[];let field='';let inQ=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i],nx=text[i+1];
+    if(inQ){if(ch==='"'&&nx==='"'){field+='"';i++;}else if(ch==='"'){inQ=false;}else field+=ch;}
+    else{if(ch==='"'){inQ=true;}else if(ch===','){row.push(field);field='';}else if(ch==='\n'||ch==='\r'){row.push(field);field='';if(row.some(f=>f.trim()))rows.push(row);row=[];if(ch==='\r'&&nx==='\n')i++;}else field+=ch;}
+  }
+  if(field||row.length){row.push(field);if(row.some(f=>f.trim()))rows.push(row);}
+  return rows;
+}
+function loadGsData(rows){
+  if(!rows||rows.length<2)return false;
+  const hdrs=rows[0].map(h=>String(h).trim());
+  const records=rows.slice(1).map(row=>{const obj={};hdrs.forEach((h,i)=>{obj[h]=row[i]!==undefined?String(row[i]):'';});return obj;});
+  rawData=records;headers=hdrs;labelCol=hdrs[0]||'';selectedCols=[...hdrs];displayFmt=[hdrs[0]||''];rooms=[];
+  let ph='<table><thead><tr>'+hdrs.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>';
+  records.slice(0,5).forEach(r=>{ph+='<tr>'+hdrs.map(h=>'<td>'+(r[h]??'')+'</td>').join('')+'</tr>';});
+  document.getElementById('gs-raw-preview').innerHTML=ph+'</tbody></table>';
+  document.getElementById('gs-preview-wrap').style.display='block';
+  document.getElementById('gs-next-btn').style.display='inline-flex';
+  return true;
+}
+async function fetchGoogleSheet(sheetName,silent){
+  const url=document.getElementById('gs-url')?.value?.trim()||'';
+  const sheetId=extractSheetId(url);
+  if(!sheetId){if(!silent)showGsStatus('✗ วาง Google Sheets URL ก่อนนะครับ','var(--red)');return;}
+  if(sheetName)gsCurrentSheetName=sheetName;
+  if(!silent)showGsStatus('⏳ กำลังโหลด...','var(--muted)');
+
+  // Race JSONP vs fetch — whichever succeeds first wins
+  try{
+    const data = await Promise.any([
+      fetchGSheetJSONP(sheetId, sheetName||null),
+      fetchGSheetCSV(sheetId, sheetName||null),
+    ]);
+    if(!data||!data.headers||data.headers.length===0) throw new Error('ไม่พบข้อมูล');
+
+    rawData=data.records;headers=data.headers;
+    labelCol=data.headers[0]||'';selectedCols=[...data.headers];
+    displayFmt=[data.headers[0]||''];rooms=[];
+
+    let ph='<table><thead><tr>'+data.headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>';
+    data.records.slice(0,5).forEach(r=>{ph+='<tr>'+data.headers.map(h=>'<td>'+(r[h]??'')+'</td>').join('')+'</tr>';});
+    document.getElementById('gs-raw-preview').innerHTML=ph+'</tbody></table>';
+    document.getElementById('gs-preview-wrap').style.display='block';
+    document.getElementById('gs-next-btn').style.display='inline-flex';
+
+    // Try get all sheet tabs via JSONP meta
+    try{await loadSheetTabs(sheetId);}catch(e){}
+
+    const now=new Date().toLocaleTimeString('th-TH');
+    showGsStatus('✓ โหลดสำเร็จ '+rawData.length+' แถว · '+now,'var(--green)');
+    if(!silent)showToast('📡 โหลด '+rawData.length+' แถว ✓','var(--green)');
+    const ind=document.getElementById('gs-realtime-indicator');
+    if(ind&&document.getElementById('gs-realtime')?.checked){
+      ind.style.display='flex';
+      const txt=document.getElementById('gs-realtime-txt');if(txt)txt.textContent='Live · '+now;
+    }
+    return;
+  }catch(jsonpErr){
+    // Fallback to API key if available
+    const apiKey=document.getElementById('gs-apikey')?.value?.trim();
+    if(apiKey){await fetchWithApiKey(sheetId,apiKey,silent);return;}
+    showGsStatus(
+      '✗ โหลดไม่ได้: '+jsonpErr.message+'\n\n'+
+      'ตรวจสอบ: Sheet → Share → General access → Anyone with the link can view\n'+
+      'หรือกางเมนู "🔑 Sheet ไม่ Public?" แล้วใส่ API Key',
+      'var(--red)'
+    );
+  }
+}
+
+// JSONP: inject script tag, Google calls our callback — bypasses CORS & file:// restrictions
+function fetchGSheetJSONP(sheetId, sheetName){
+  return new Promise((resolve,reject)=>{
+    const cb='_gsJSONP'+Date.now();
+    const timer=setTimeout(()=>{
+      delete window[cb];
+      if(s.parentNode)s.parentNode.removeChild(s);
+      reject(new Error('Timeout — ลองใหม่อีกครั้ง'));
+    },15000);
+
+    window[cb]=function(raw){
+      clearTimeout(timer);
+      delete window[cb];
+      if(s.parentNode)s.parentNode.removeChild(s);
+      try{
+        const table=raw.table;
+        if(!table)throw new Error('ไม่มีตาราง');
+        // Build headers from cols
+        const headers=table.cols.map(col=>col.label||col.id||'');
+        // Filter out empty trailing headers
+        while(headers.length&&!headers[headers.length-1])headers.pop();
+        if(headers.length===0)throw new Error('ไม่พบ Header');
+        // Build records
+        const records=(table.rows||[]).map(row=>{
+          const obj={};
+          headers.forEach((h,i)=>{
+            const cell=row.c?row.c[i]:null;
+            obj[h]=cell&&cell.v!==null&&cell.v!==undefined?String(cell.v):'';
+          });
+          return obj;
+        }).filter(r=>Object.values(r).some(v=>v.trim()));
+        resolve({headers,records});
+      }catch(e){reject(e);}
+    };
+
+    const sheetParam=sheetName?'&sheet='+encodeURIComponent(sheetName):'';
+    const s=document.createElement('script');
+    const tqx='out:json;handler:'+cb; s.src='https://docs.google.com/spreadsheets/d/'+sheetId+'/gviz/tq?tqx='+tqx+(sheetParam?'&sheet='+encodeURIComponent(gsCurrentSheetName):'');
+    s.onerror=()=>{clearTimeout(timer);delete window[cb];reject(new Error('โหลด script ไม่ได้ — ตรวจสอบ Sheet เป็น Public หรือยัง'));};
+    document.head.appendChild(s);
+  });
+}
+
+// Load all sheet tabs using JSONP meta query
+async function loadSheetTabs(sheetId){
+  const tabEl=document.getElementById('gs-sheet-tabs');
+  if(!tabEl)return;
+  // gviz supports sheetnames via tqx=out:json without specifying sheet
+  // The response includes table.cols with gid info — but not sheet names directly
+  // Use feed API via JSONP-style script if possible, else skip
+  try{
+    const names=await new Promise((res,rej)=>{
+      const cb='_gsMeta'+Date.now();
+      const timer=setTimeout(()=>{delete window[cb];rej();},5000);
+      window[cb]=function(d){
+        clearTimeout(timer);delete window[cb];
+        // gviz meta doesn't give sheet names directly; skip silently
+        rej();
+      };
+      const s=document.createElement('script');
+      s.src='https://docs.google.com/spreadsheets/d/'+sheetId+'/gviz/tq?tqx=out:json&callback='+cb+'&sheet=__invalid__';
+      s.onerror=()=>{clearTimeout(timer);delete window[cb];rej();};
+      document.head.appendChild(s);
+    });
+  }catch(e){}
+  // If we get here, tabs already loaded (gsCurrentSheetName is set)
+  // Show current sheet as active tab at minimum
+  if(!tabEl.innerHTML){
+    tabEl.innerHTML='<button class="ap-mode-btn active">'+gsCurrentSheetName+'</button>';
+    document.getElementById('gs-sheet-select-wrap').style.display='block';
+  }
+}
+
+
+// Fetch via CSV export URL (works in regular browser, may fail in file://)
+async function fetchGSheetCSV(sheetId, sheetName){
+  const baseUrls=[
+    'https://docs.google.com/spreadsheets/d/'+sheetId+'/gviz/tq?tqx=out:csv'+(sheetName?'&sheet='+encodeURIComponent(sheetName):''),
+    'https://docs.google.com/spreadsheets/d/'+sheetId+'/export?format=csv'+(sheetName?'&sheet='+encodeURIComponent(sheetName):''),
+  ];
+  // local Python proxy (when running via server.py) — most reliable
+  const localProxyUrls=baseUrls.map(u=>'/proxy?url='+encodeURIComponent(u));
+  // fallback: public CORS proxy
+  const corsProxyUrls=baseUrls.map(u=>'https://corsproxy.io/?url='+encodeURIComponent(u));
+  const urls=[...localProxyUrls,...baseUrls,...corsProxyUrls];
+  for(const url of urls){
+    try{
+      const res=await fetch(url);
+      if(!res.ok)continue;
+      const text=await res.text();
+      if(!text||text.trim().startsWith('<')||text.includes('google.visualization')||text.startsWith('/*'))continue;
+      const rows=parseCSV(text);
+      if(rows.length<2)continue;
+      const headers=rows[0].map(h=>String(h).trim());
+      const records=rows.slice(1).map(row=>{const obj={};headers.forEach((h,i)=>{obj[h]=row[i]!==undefined?String(row[i]):'';});return obj;}).filter(r=>Object.values(r).some(v=>v.trim()));
+      return{headers,records};
+    }catch(e){}
+  }
+  throw new Error('CSV fetch failed');
+}
+
+
+async function fetchWithApiKey(sheetId,apiKey,silent){
+  if(document.getElementById('gs-save-key')?.checked)localStorage.setItem('gs_api_key',apiKey);
+  try{
+    const res=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+sheetId+'/values/'+encodeURIComponent(gsCurrentSheetName+'!A1:Z1000')+'?key='+apiKey);
+    const data=await res.json();if(data.error){showGsStatus('✗ API Error: '+data.error.message,'var(--red)');return;}
+    if(!loadGsData(data.values||[])){showGsStatus('⚠ ไม่พบข้อมูล','var(--orange)');return;}
+    showGsStatus('✓ โหลดสำเร็จ '+rawData.length+' แถว (API Key)','var(--green)');
+    if(!silent)showToast('📡 โหลด '+rawData.length+' แถว ✓','var(--green)');
+  }catch(e){showGsStatus('✗ '+e.message,'var(--red)');}
+}
+function showGsStatus(msg,color){
+  const el=document.getElementById('gs-status');if(!el)return;
+  el.style.display='block';el.style.background=color+'11';el.style.border='1px solid '+color+'44';
+  el.style.color=color;el.style.whiteSpace='pre-line';el.style.padding='10px 14px';el.style.borderRadius='8px';el.textContent=msg;
+}
+function toggleRealtime(on){
+  const ind=document.getElementById('gs-realtime-indicator');if(ind)ind.style.display=on?'flex':'none';
+  if(gsRealtimeTimer){clearInterval(gsRealtimeTimer);gsRealtimeTimer=null;}
+  if(on){const secs=parseInt(document.getElementById('gs-interval')?.value||'30');gsRealtimeTimer=setInterval(()=>fetchGoogleSheet(gsCurrentSheetName,true),secs*1000);showToast('🔄 Auto-refresh ทุก '+secs+' วินาที','var(--green)');}
+}
+function parseGsUrl(url){onGsUrlInput(url);}
+
+</script>
+<!-- Auto-Pair Modal -->
+<div class="exp-overlay" id="autopair-modal" onclick="if(event.target===this)closeAutoPair()">
+  <div class="exp-box" style="max-width:520px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div>
+        <div style="font-size:16px;font-weight:700;">⚡ จัดห้องอัตโนมัติ</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">ระบบจะสร้างห้องและจับคู่ให้ตามเงื่อนไข</div>
+      </div>
+      <button onclick="closeAutoPair()" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;">×</button>
+    </div>
+
+    <!-- STEP 1: Room size -->
+    <div class="card" style="margin-bottom:10px;">
+      <div class="card-title">① ห้องละกี่คน</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" id="ap-roomsize-btns">
+        <button class="ap-mode-btn" data-n="1" onclick="setApRoomSize(1)">1 คน</button>
+        <button class="ap-mode-btn active" data-n="2" onclick="setApRoomSize(2)">2 คน</button>
+        <button class="ap-mode-btn" data-n="3" onclick="setApRoomSize(3)">3 คน</button>
+        <button class="ap-mode-btn" data-n="4" onclick="setApRoomSize(4)">4 คน</button>
+        <input type="number" id="ap-roomsize-custom" min="1" max="20" placeholder="อื่นๆ"
+          style="width:70px;background:var(--s3);border:1.5px solid var(--border);border-radius:8px;padding:5px 8px;color:var(--text);outline:none;font-size:12px;"
+          oninput="setApRoomSize(parseInt(this.value)||2)">
+      </div>
+    </div>
+
+    <!-- STEP 2: Pairing condition -->
+    <div class="card" style="margin-bottom:10px;">
+      <div class="card-title">② เงื่อนไขการจับคู่</div>
+
+      <div class="row" style="margin-bottom:10px;">
+        <span class="label-sm" style="min-width:90px;">คอลัมน์</span>
+        <select id="ap-col" style="flex:1;" onchange="updateApUI()">
+          <option value="">— ไม่ใช้เงื่อนไข (สุ่ม/ตามลำดับ) —</option>
+        </select>
+      </div>
+
+      <div id="ap-cond-wrap" style="display:none;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:600;">เงื่อนไขการจับคู่ในห้องเดียวกัน</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="ap-mode-btn active" id="apcond-same" onclick="setApCond('same')">✓ ค่าเหมือนกัน<br><span style="font-size:10px;font-weight:400;">ชาย+ชาย, ทีม A+ทีม A</span></button>
+          <button class="ap-mode-btn" id="apcond-diff" onclick="setApCond('diff')">⇌ ค่าต่างกัน<br><span style="font-size:10px;font-weight:400;">ชาย+หญิง, A+B</span></button>
+          <button class="ap-mode-btn" id="apcond-any" onclick="setApCond('any')">∞ ไม่สนใจ<br><span style="font-size:10px;font-weight:400;">เติมตามลำดับ</span></button>
+        </div>
+
+        <div id="ap-val-filter-wrap" style="display:none;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">กรองเฉพาะค่า (ไม่เลือก = ทุกค่า)</div>
+          <div id="ap-val-filter" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: Room naming -->
+    <div class="card" style="margin-bottom:10px;">
+      <div class="card-title">③ ตั้งเลขห้อง</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label class="exp-check"><input type="radio" name="ap-naming" value="auto" checked onchange="updateApUI()"> เลขต่อเนื่อง</label>
+        <label class="exp-check"><input type="radio" name="ap-naming" value="prefix" onchange="updateApUI()"> มี Prefix</label>
+        <input id="ap-prefix" class="rule-input" style="width:80px;display:none;" placeholder="เช่น 3" value="3">
+        <input id="ap-startnum" class="rule-input" style="width:80px;" placeholder="เริ่มที่" value="101">
+      </div>
+    </div>
+
+    <!-- STEP 4: Options -->
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <label class="exp-check"><input type="checkbox" id="ap-clear" checked> ล้างการจัดเดิมก่อน</label>
+      <label class="exp-check"><input type="checkbox" id="ap-create-rooms" checked> สร้างห้องใหม่อัตโนมัติ</label>
+      <label class="exp-check"><input type="checkbox" id="ap-keep-existing"> ใช้ห้องเดิมที่มีอยู่ก่อน</label>
+    </div>
+
+    <!-- Preview summary -->
+    <div id="ap-preview" style="font-size:12px;color:var(--muted);padding:10px 14px;background:var(--s2);border-radius:8px;margin-bottom:14px;min-height:40px;line-height:1.7;"></div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeAutoPair()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="runAutoPair()" style="padding:8px 24px;">⚡ จัดเลย</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image Modal -->
+<div class="img-modal-overlay" id="img-modal" onclick="if(event.target===this)closeImgModal()">
+  <div class="img-modal-box">
+    <div class="img-modal-hdr">
+      <span style="font-weight:700;font-size:15px;">📸 ตัวอย่างภาพ</span>
+      <button onclick="closeImgModal()" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div class="img-modal-body">
+      <img id="img-modal-img" src="" alt="preview" style="max-width:100%;max-height:65vh;border-radius:8px;display:block;margin:0 auto;">
+    </div>
+    <div id="img-modal-hint" style="font-size:12px;color:var(--muted);text-align:center;white-space:pre-line;padding:0 8px;line-height:1.7;"></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-top:4px;">
+      <button class="btn btn-ghost" onclick="closeImgModal()">✕ ปิด</button>
+      <button class="btn btn-ghost" id="img-copy-btn" onclick="copyCanvasImg()">📋 คัดลอก</button>
+      <button class="btn btn-green" onclick="saveCanvasImg()">💾 บันทึก PNG</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
